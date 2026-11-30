@@ -104,8 +104,6 @@ Projenin başarıyla tamamlanmasında görev alan ekip üyeleri ve üstlendikler
 Projede kullanılan **Appliances Energy Prediction** veri setini aşağıdaki bağlantıdan indirebilirsiniz:
 - 🔗 **[Kaggle - Appliances Energy Prediction Dataset](https://www.kaggle.com/datasets/loveall/appliances-energy-prediction/data)** veya **[UCI Machine Learning Repository](https://archive.ics.uci.edu/ml/datasets/Appliances+energy+prediction)**
 
-İndirdiğiniz `energydata_complete.csv` dosyasını proje içerisindeki `data/` klasörüne yerleştirmeniz gerekmektedir:
-`smart-home-energy-prediction/data/energydata_complete.csv`
 
 ---
 
