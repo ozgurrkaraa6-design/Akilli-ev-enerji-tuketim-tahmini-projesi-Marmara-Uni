@@ -47,7 +47,6 @@ Modelin zaman serisi üzerindeki tahmin başarısını görselleştirmek amacıy
 - **Zaman Serisi Çizgi Grafiği:** Test veri seti üzerindeki döngülerde modelin trendleri ne kadar başarılı yakaladığını gösterir.
 - **Serpilme Diyagramı (Scatter Plot):** Gerçek değerler ile tahmin edilen değerlerin dağılımını ve sapma noktalarını ortaya koyar.
 
-*(Not: Görsel grafikleri `docs/images/` klasörüne ekledikten sonra aşağıdaki yolları aktif edebilirsiniz)*
 <!-- 
 ![Gerçek vs Tahmin Zaman Serisi Grafiği](docs/images/actual_vs_predicted_timeseries.png)
 ![Serpilme Diyagramı](docs/images/actual_vs_predicted_scatter.png)
