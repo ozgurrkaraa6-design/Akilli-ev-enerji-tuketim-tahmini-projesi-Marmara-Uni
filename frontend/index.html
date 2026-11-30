@@ -3,58 +3,110 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>⚡ Akıllı Ev Enerji Tahmin Paneli</title>
+    <title>⚡ Akıllı Ev Enerji Tahmin & Fatura Paneli</title>
     <link rel="stylesheet" href="/static/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <div class="container">
-        <h1>⚡ Akıllı Ev Enerji Tüketim Tahmin Paneli</h1>
-        
+        <header>
+            <h1>⚡ Akıllı Ev Enerji Tüketim Tahmin Sistemi</h1>
+            <p>Günlük, Haftalık ve Aylık Tüketim Projeksiyonu & EPDK Kademeli Fatura Analizi</p>
+        </header>
+
+        <!-- Periyot Seçim Sekmeleri -->
+        <div class="horizon-selector">
+            <button type="button" class="horizon-btn active" data-horizon="daily">📅 Günlük Tahmin (24 Saat)</button>
+            <button type="button" class="horizon-btn" data-horizon="weekly">📆 Haftalık Tahmin (7 Gün)</button>
+            <button type="button" class="horizon-btn" data-horizon="monthly">🗓️ Aylık Tahmin (30 Gün)</button>
+        </div>
+
         <form id="prediction-form">
             <div class="form-grid">
                 <div>
-                    <label>Şu Anki Tüketim (Wh):</label>
-                    <input type="number" id="energy_previous" value="50" required>
+                    <label>Mevcut Anlık Tüketim (Wh):</label>
+                    <input type="number" id="energy_previous" value="350" min="0" step="10" required>
                 </div>
                 <div>
                     <label>1 Saat Önceki Tüketim (Wh):</label>
-                    <input type="number" id="energy_1_step_ago" value="40" required>
+                    <input type="number" id="energy_1_step_ago" value="320" min="0" step="10" required>
                 </div>
                 <div>
                     <label>2 Saat Önceki Tüketim (Wh):</label>
-                    <input type="number" id="energy_2_step_ago" value="30" required>
+                    <input type="number" id="energy_2_step_ago" value="300" min="0" step="10" required>
                 </div>
                 <div>
-                    <label>Saat (0-23):</label>
-                    <input type="number" id="hour" value="14" min="0" max="23" required>
+                    <label>Başlangıç Günü:</label>
+                    <select id="start_weekday">
+                        <option value="0">Pazartesi</option>
+                        <option value="1">Salı</option>
+                        <option value="2">Çarşamba</option>
+                        <option value="3">Perşembe</option>
+                        <option value="4">Cuma</option>
+                        <option value="5">Cumartesi</option>
+                        <option value="6">Pazar</option>
+                    </select>
                 </div>
                 <div>
-                    <label>Mutfak Sıcaklığı (°C):</label>
-                    <input type="number" id="T1" step="0.1" value="21.0" required>
+                    <label>Ortalama İç Sıcaklık - T1 (°C):</label>
+                    <input type="number" id="T1" step="0.5" value="21.5" required>
                 </div>
                 <div>
-                    <label>Dış Hava Sıcaklığı (°C):</label>
-                    <input type="number" id="T_out" step="0.1" value="6.0" required>
+                    <label>Ortalama Dış Sıcaklık - T_out (°C):</label>
+                    <input type="number" id="T_out" step="0.5" value="9.0" required>
+                </div>
+                <div class="full-width">
+                    <label>Dönemlik Fatura Bütçe Hedefi (TL):</label>
+                    <input type="number" id="budget_limit" value="750" min="1" step="10" required>
                 </div>
             </div>
-            
-            <button type="submit">🔮 Tahmin Et ve Analiz Et</button>
+
+            <button type="submit" class="submit-btn">🔮 Tahmini Hesapla ve Analiz Et</button>
         </form>
 
-        <div id="results" class="results-card" style="display:none;">
-            <h2>📊 Tahmin Sonuçları</h2>
-            <div class="metrics">
-                <div><span id="res-wh">0</span> Wh</div>
-                <div><span id="res-cost">0</span> TL</div>
-                <div><span id="res-co2">0</span> kg CO₂</div>
+        <!-- Sonuç Alanı -->
+        <div id="results" class="results-section" style="display:none;">
+            <div id="budget-alert" class="alert-box"></div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-title">Toplam Tüketim</span>
+                    <span class="metric-value" id="res-kwh">0 kWh</span>
+                    <span class="metric-sub" id="res-avg">Ort: 0 kWh/gün</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-title">Tahmini Fatura (KDV Dahil)</span>
+                    <span class="metric-value highlight-cost" id="res-cost">0 TL</span>
+                    <span class="metric-sub" id="res-tiers">Düşük: 0 | Yüksek: 0 kWh</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-title">Karbon Ayak İzi</span>
+                    <span class="metric-value highlight-eco" id="res-co2">0 kg CO₂</span>
+                    <span class="metric-sub" id="res-peak">Zirve: -</span>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="energyChart"></canvas>
+            </div>
+
+            <div class="table-container">
+                <h3>📋 Dönem İçi Detaylı Tüketim Dökümü</h3>
+                <div class="table-scroll">
+                    <table id="breakdown-table">
+                        <thead>
+                            <tr>
+                                <th>Zaman Dilimi</th>
+                                <th>Tahmini Tüketim (kWh)</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
         </div>
-
-        <div class="chart-container">
-            <canvas id="energyChart"></canvas>
-        </div>
     </div>
+
     <script src="/static/script.js"></script>
 </body>
 </html>
