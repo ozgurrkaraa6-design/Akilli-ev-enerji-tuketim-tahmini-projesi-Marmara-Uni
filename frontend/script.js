@@ -1,11 +1,41 @@
 let selectedHorizon = "daily";
 let energyChart = null;
 
-// Periyot sekme geçişleri ve varsayılan bütçe önerileri
-const defaultBudgets = {
-    daily: 35,
-    weekly: 220,
-    monthly: 850
+// Seçilen periyoda göre dinamik form etiketleri ve gerçekçi kWh varsayılanları
+const horizonPresets = {
+    daily: {
+        label1: "Dün Harcanan Toplam Enerji (kWh):",
+        label2: "2 Gün Önceki Toplam Enerji (kWh):",
+        label3: "3 Gün Önceki Toplam Enerji (kWh):",
+        budgetLabel: "Sonraki Gün Fatura Bütçe Hedefi (TL):",
+        btnText: "🔮 Bir Sonraki Günü Tahmin Et ve Analiz Et",
+        val1: 10.5,
+        val2: 9.8,
+        val3: 10.2,
+        budget: 35
+    },
+    weekly: {
+        label1: "Geçen Hafta Harcanan Toplam Enerji (kWh):",
+        label2: "2 Hafta Önceki Toplam Enerji (kWh):",
+        label3: "3 Hafta Önceki Toplam Enerji (kWh):",
+        budgetLabel: "Sonraki Hafta Fatura Bütçe Hedefi (TL):",
+        btnText: "🔮 Bir Sonraki Haftayı Tahmin Et ve Analiz Et",
+        val1: 72.0,
+        val2: 68.5,
+        val3: 70.0,
+        budget: 220
+    },
+    monthly: {
+        label1: "Geçen Ay Harcanan Toplam Enerji (kWh):",
+        label2: "2 Ay Önceki Toplam Enerji (kWh):",
+        label3: "3 Ay Önceki Toplam Enerji (kWh):",
+        budgetLabel: "Sonraki Ay Fatura Bütçe Hedefi (TL):",
+        btnText: "🔮 Bir Sonraki Ayı Tahmin Et ve Analiz Et",
+        val1: 290.0,
+        val2: 275.0,
+        val3: 282.0,
+        budget: 850
+    }
 };
 
 document.querySelectorAll(".horizon-btn").forEach((btn) => {
@@ -13,22 +43,34 @@ document.querySelectorAll(".horizon-btn").forEach((btn) => {
         document.querySelectorAll(".horizon-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         selectedHorizon = btn.getAttribute("data-horizon");
-        document.getElementById("budget_limit").value = defaultBudgets[selectedHorizon];
+
+        const preset = horizonPresets[selectedHorizon];
+        document.getElementById("label-prev-1").innerText = preset.label1;
+        document.getElementById("label-prev-2").innerText = preset.label2;
+        document.getElementById("label-prev-3").innerText = preset.label3;
+        document.getElementById("label-budget").innerText = preset.budgetLabel;
+        document.getElementById("submit-btn").innerText = preset.btnText;
+
+        document.getElementById("prev_1_kwh").value = preset.val1;
+        document.getElementById("prev_2_kwh").value = preset.val2;
+        document.getElementById("prev_3_kwh").value = preset.val3;
+        document.getElementById("budget_limit").value = preset.budget;
     });
 });
 
 document.getElementById("prediction-form").addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const submitBtn = document.querySelector(".submit-btn");
+    const submitBtn = document.getElementById("submit-btn");
+    const originalBtnText = submitBtn.innerText;
     submitBtn.innerText = "⏳ Hesaplanıyor...";
     submitBtn.disabled = true;
 
     const payload = {
         horizon: selectedHorizon,
-        energy_previous: parseFloat(document.getElementById("energy_previous").value),
-        energy_1_step_ago: parseFloat(document.getElementById("energy_1_step_ago").value),
-        energy_2_step_ago: parseFloat(document.getElementById("energy_2_step_ago").value),
+        prev_1_kwh: parseFloat(document.getElementById("prev_1_kwh").value),
+        prev_2_kwh: parseFloat(document.getElementById("prev_2_kwh").value),
+        prev_3_kwh: parseFloat(document.getElementById("prev_3_kwh").value),
         start_weekday: parseInt(document.getElementById("start_weekday").value),
         T1: parseFloat(document.getElementById("T1").value),
         T_out: parseFloat(document.getElementById("T_out").value),
@@ -51,7 +93,7 @@ document.getElementById("prediction-form").addEventListener("submit", async (e) 
     } catch (err) {
         alert("Tahmin hesaplanırken hata oluştu: " + err.message);
     } finally {
-        submitBtn.innerText = "🔮 Tahmini Hesapla ve Analiz Et";
+        submitBtn.innerText = originalBtnText;
         submitBtn.disabled = false;
     }
 });
@@ -64,21 +106,25 @@ function renderResults(data) {
     if (data.budget_exceeded) {
         const diff = (data.total_bill_tl - data.budget_limit).toFixed(2);
         alertBox.className = "alert-box alert-danger";
-        alertBox.innerText = `⚠️ BÜTÇE AŞIM UYARISI: Tahmini fatura (${data.total_bill_tl} TL), belirlediğiniz ${data.budget_limit} TL bütçe sınırını ${diff} TL aşıyor!`;
+        alertBox.innerText = `⚠️ BÜTÇE AŞIM UYARISI: ${data.target_period_label} tahmini faturası (${data.total_bill_tl} TL), belirlediğiniz ${data.budget_limit} TL bütçe sınırını ${diff} TL aşıyor!`;
     } else {
         alertBox.className = "alert-box alert-success";
-        alertBox.innerText = `✅ BÜTÇE UYGUN: Tahmini fatura (${data.total_bill_tl} TL), ${data.budget_limit} TL bütçe sınırınızın altında.`;
+        alertBox.innerText = `✅ BÜTÇE UYGUN: ${data.target_period_label} tahmini faturası (${data.total_bill_tl} TL), ${data.budget_limit} TL bütçe sınırınızın altında.`;
     }
 
     // Özet Kartları
+    document.getElementById("res-period-title").innerText = data.target_period_label;
     document.getElementById("res-kwh").innerText = `${data.total_kwh} kWh`;
-    document.getElementById("res-avg").innerText = `Günlük Ort: ${data.daily_avg_kwh} kWh`;
+
+    const sign = data.change_percent > 0 ? "+" : "";
+    document.getElementById("res-change").innerText = `Son döneme (${data.prev_1_kwh} kWh) göre: %${sign}${data.change_percent} | Günlük Ort: ${data.daily_avg_kwh} kWh`;
+
     document.getElementById("res-cost").innerText = `${data.total_bill_tl} TL`;
     document.getElementById("res-tiers").innerText = `1. Kademe: ${data.low_kwh} kWh | 2. Kademe: ${data.high_kwh} kWh`;
     document.getElementById("res-co2").innerText = `${data.co2_kg} kg CO₂`;
     document.getElementById("res-peak").innerText = `Zirve: ${data.peak_label} (${data.peak_value} kWh)`;
 
-    // Grafiği Çiz (Günlük için çizgi grafiği, Haftalık ve Aylık için sütun grafiği)
+    // Grafiği Çiz
     const ctx = document.getElementById("energyChart").getContext("2d");
     if (energyChart) {
         energyChart.destroy();
