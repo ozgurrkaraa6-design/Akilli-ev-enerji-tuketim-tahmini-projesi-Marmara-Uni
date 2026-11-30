@@ -1,3 +1,7 @@
+* {
+    box-sizing: border-box;
+}
+
 body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background-color: #0f172a;
@@ -5,46 +9,219 @@ body {
     margin: 0;
     padding: 20px;
 }
+
 .container {
-    max-width: 900px;
+    max-width: 960px;
     margin: 0 auto;
     background: #1e293b;
     padding: 30px;
-    border-radius: 12px;
+    border-radius: 14px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
 }
-h1 { text-align: center; color: #38bdf8; }
+
+header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+header h1 {
+    color: #38bdf8;
+    margin-bottom: 6px;
+}
+
+header p {
+    color: #94a3b8;
+    margin: 0;
+}
+
+.horizon-selector {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.horizon-btn {
+    padding: 14px 10px;
+    background: #334155;
+    color: #cbd5e1;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.horizon-btn:hover {
+    background: #475569;
+}
+
+.horizon-btn.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #38bdf8;
+}
+
 .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 15px;
+    gap: 16px;
 }
-label { display: block; margin-bottom: 5px; color: #cbd5e1; }
-input {
+
+.full-width {
+    grid-column: span 2;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    color: #cbd5e1;
+    font-size: 0.9rem;
+}
+
+input, select {
     width: 100%;
-    padding: 10px;
+    padding: 10px 12px;
     border-radius: 6px;
     border: 1px solid #475569;
-    background: #334155;
-    color: #fff;
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 0.95rem;
 }
-button {
+
+.submit-btn {
     width: 100%;
     margin-top: 20px;
-    padding: 12px;
-    background: #0284c7;
-    color: white;
+    padding: 14px;
+    background: #10b981;
+    color: #ffffff;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
+    font-size: 1rem;
     font-weight: bold;
     cursor: pointer;
+    transition: background 0.2s ease;
 }
-button:hover { background: #0369a1; }
-.results-card {
-    margin-top: 25px;
-    padding: 20px;
-    background: #0f172a;
+
+.submit-btn:hover {
+    background: #059669;
+}
+
+.results-section {
+    margin-top: 30px;
+    border-top: 1px solid #334155;
+    padding-top: 25px;
+}
+
+.alert-box {
+    padding: 14px 18px;
     border-radius: 8px;
-    border: 1px solid #38bdf8;
+    margin-bottom: 20px;
+    font-weight: 600;
 }
-.metrics { display: flex; justify-content: space-around; font-size: 1.2rem; font-weight: bold; color: #4ade80; }
-.chart-container { margin-top: 30px; }
+
+.alert-danger {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+}
+
+.alert-success {
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid #10b981;
+    color: #6ee7b7;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 25px;
+}
+
+.metric-card {
+    background: #0f172a;
+    padding: 18px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.metric-title {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+}
+
+.metric-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #38bdf8;
+    margin-bottom: 6px;
+}
+
+.highlight-cost {
+    color: #fbbf24;
+}
+
+.highlight-eco {
+    color: #4ade80;
+}
+
+.metric-sub {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.chart-container {
+    background: #0f172a;
+    padding: 18px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    margin-bottom: 25px;
+}
+
+.table-container h3 {
+    color: #cbd5e1;
+    font-size: 1rem;
+    margin-bottom: 10px;
+}
+
+.table-scroll {
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid #334155;
+    border-radius: 8px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #0f172a;
+}
+
+th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #1e293b;
+}
+
+th {
+    background: #334155;
+    color: #f8fafc;
+    position: sticky;
+    top: 0;
+}
+
+@media (max-width: 700px) {
+    .horizon-selector, .form-grid, .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+    .full-width {
+        grid-column: span 1;
+    }
+}
