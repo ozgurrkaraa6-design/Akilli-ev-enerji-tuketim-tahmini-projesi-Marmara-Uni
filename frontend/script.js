@@ -102,14 +102,22 @@ function renderResults(data) {
     document.getElementById("results").style.display = "block";
 
     // Bütçe Alarmı
+// Bütçe Alarmı ve Tasarruf Önerisi
     const alertBox = document.getElementById("budget-alert");
     if (data.budget_exceeded) {
         const diff = (data.total_bill_tl - data.budget_limit).toFixed(2);
+        const dailyAdvice = data.num_days > 1
+            ? ` (günlük ortalama <strong>${data.daily_kwh_to_reduce} kWh</strong>)`
+            : "";
+
         alertBox.className = "alert-box alert-danger";
-        alertBox.innerText = `⚠️ BÜTÇE AŞIM UYARISI: ${data.target_period_label} tahmini faturası (${data.total_bill_tl} TL), belirlediğiniz ${data.budget_limit} TL bütçe sınırını ${diff} TL aşıyor!`;
+        alertBox.innerHTML = `
+            ⚠️ <strong>BÜTÇE AŞIM UYARISI:</strong> ${data.target_period_label} tahmini faturası (<strong>${data.total_bill_tl} TL</strong>), belirlediğiniz <strong>${data.budget_limit} TL</strong> bütçe sınırını <strong>${diff} TL</strong> aşıyor!<br>
+            💡 <strong>Tasarruf Hedefi:</strong> Bütçe sınırınızda kalmak için tüketiminizi <strong>${data.target_max_kwh} kWh</strong> seviyesinde tutmalı, yani toplam <strong>${data.kwh_to_reduce} kWh</strong>${dailyAdvice} daha az enerji kullanmalısınız.
+        `;
     } else {
         alertBox.className = "alert-box alert-success";
-        alertBox.innerText = `✅ BÜTÇE UYGUN: ${data.target_period_label} tahmini faturası (${data.total_bill_tl} TL), ${data.budget_limit} TL bütçe sınırınızın altında.`;
+        alertBox.innerHTML = `✅ <strong>BÜTÇE UYGUN:</strong> ${data.target_period_label} tahmini faturası (<strong>${data.total_bill_tl} TL</strong>), ${data.budget_limit} TL bütçe sınırınızın altında.`;
     }
 
     // Özet Kartları
