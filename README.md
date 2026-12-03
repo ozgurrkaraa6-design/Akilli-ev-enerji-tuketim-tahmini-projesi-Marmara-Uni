@@ -129,7 +129,7 @@ Proje geliştirme süreci Agile / Kanban metodolojisine uygun olarak yürütülm
 | Yapılacaklar (To Do) | Devam Edenler (In Progress) | Tamamlananlar (Done) |
 | :--- | :--- | :--- |
 | CI/CD Pipeline Kurulumu (GitHub Actions) | Modelin REST API (FastAPI) olarak yayınlanması | Veri seti ön işleme ve lag öznitelik türetimi |
-| | Canlı sensör verisi simülasyon testi | GridSearchCV hiperparametre optimizasyonu |
+| Zaman Serisi Veritabanı Entegrasyonu (PostgreSQL / TimescaleDB / InfluxDB) | Canlı sensör verisi simülasyon testi | GridSearchCV hiperparametre optimizasyonu |
 | | HTML / JS / CSS ile arayüz iyileştirmesi | Baseline vs. Random Forest karşılaştırması |
 | | | Explainable AI (Feature Importance) analizi |
 | | | Modelin .joblib formatında aktarımı |
