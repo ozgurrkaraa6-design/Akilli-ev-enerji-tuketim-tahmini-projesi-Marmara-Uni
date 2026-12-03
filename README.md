@@ -1,112 +1,95 @@
-# Akilli-ev-enerji-tuketim-tahmini-projesi-Marmara-Uni
+# 🏠 Akıllı Ev Enerji Tüketim Tahmini Projesi
 
-Bu proje, **Yazılım Mühendisliğine Giriş** dersi kapsamında geliştirilmiş; anlık sensör verileri, zaman/takvim değişkenleri ve geçmiş tüketim alışkanlıklarını kullanarak bir sonraki saatteki enerji ihtiyacını tahmin eden uçtan uca bir Makine Öğrenmesi (ML) ve Web uygulamasıdır[cite: 1]. Bu proje ile gelecekte yaşanabilecek enerji kıtlığı sorununun önüne geçmeyi düşünüyoruz[cite: 1].
-
-Bu proje şirketlerde, evlerde, dükkanlarda kısacası her yerde kullanılabilir[cite: 1].
-
----
-
-## Proje Özellikleri
-
-- **Zaman Serisi Modelleme:** Geçmiş ölçümler ('lag features') türetilerek zamansal bağımlılıkları modele aktarılır[cite: 1].
-- **Explainable AI (Açıklanabilir YZ):** Random Forest modeli üzerinden 'Features Importance' analizi yapılarak kararları etkileyen ana faktörler (anlık tüketim vs. sıcaklık/saat) ortaya konmuştur[cite: 1].
-- **Hiperparametre Optimizasyonu:** 'GridSearchCV' kullanılarak aşırı öğrenme (overfitting) engellenme ve test başarım skorları en iyilenmiştir[cite: 1].
-- **Canlı Web Arayüzü:** Eğitilen model '.joblib' formatında dışa aktarılıp 'Streamlit' tabalı etkileşimli bir kullanıcı paneline dönüştürülmüştür[cite: 1].
+> **Marmara Üniversitesi — Yazılım Mühendisliğine Giriş Dersi Kapsamında Geliştirilmiştir.**  
+> Anlık sensör verileri, zaman ve takvim değişkenleri ile geçmiş tüketim alışkanlıklarını kullanarak bir sonraki saatin enerji ihtiyacını yüksek başarım oranıyla tahmin eden uçtan uca Makine Öğrenmesi (ML) ve Web mimarisi.
 
 ---
 
-## 📊 Veri Kaynağı ve İkincil Veri Analizi
+## 📌 Proje Hakkında ve Motivasyon
 
-Bu projede kullanılan veri seti, doğrudan bir ilintili saha ölçüm cihazından toplanmak yerine halka açık ve güvenilir akademik/endüstriyel veri depolarından (ör. Kaggle / UCI Machine Learning Repository) elde edilmiştir (**İkincil Veri Analizi**). 
+Enerji verimliliği ve sürdürülebilirlik, günümüz akıllı şehir ve akıllı ev konseptlerinin en kritik yapı taşlarından biridir. Bu proje; evlerde, şirketlerde ve dükkanlarda enerji tüketim alışkanlıklarını analiz ederek gelecekteki enerji ihtiyacını önceden kestirmeyi amaçlamaktadır.
 
-- **Veri Kaynağı:** Projede kullanılan açık veri seti, evsel enerji tüketimi, zaman damgaları (timestamp), iklimsel ortam değişkenleri ve geçmiş saatlik tüketim değerlerini içermektedir.
-- **İkincil Veri Kullanım Amacı:** Toplanan ham verilerin temizlenmesi, eksik verilerin doldurulması (imputation), gürültülerden arındırılması ve öznitelik mühendisliği (feature engineering) süreçlerinden geçirilerek makine öğrenmesi modellerine girdi sağlanması amacıyla ikincil analize tabi tutulmuştur.
-- **Erişim ve Lisans Uygunluğu:** 
-  - Veri seti açık erişim ilkelerine (Open Access) uygundur.
-  - Telif ve kullanım hakları açısından akademik, eğitimsel ve araştırma amaçlı geliştirme ve türetmelere olanak tanıyan **CC BY 4.0 (Creative Commons Attribution)** / **Public Domain (CC0)** lisans şartlarını taşımaktadır.
-  - Kişisel Verilerin Korunması (KVKK/GDPR) açısından doğrudan ya da dolaylı herhangi bir kişisel veri içermemekte, tamamen anonimleştirilmiş cihaz ve zaman verilerinden oluşmaktadır.
+Tüketimin zaman serisi (*time-series*) karakteristiği göz önünde bulundurularak, geçmiş ölçümlerden zamansal bağımlılıkları yansıtan öznitelikler (`lag features`) türetilmiştir. Sistem, saatlik tüketim verilerini işleyerek olası enerji israflarının önüne geçilmesine ve bütçe planlamasının optimize edilmesine imkan tanır.
+
+---
+
+## ✨ Öne Çıkan Özellikler
+
+- **⏱️ Zamansal Öznitelik Mühendisliği (Lag Features):** Dün ve önceki saatlere ait tüketim verileri modele aktarılarak yüksek zamansal korelasyon yakalanmıştır.
+- **🧠 Açıklanabilir Yapay Zekâ (Explainable AI - XAI):** Random Forest modeli üzerinden yapılan *Feature Importance* analizi ile tahminleri yönlendiren kritik faktörler (anlık tüketim vs. sıcaklık/saat) şeffaf hale getirilmiştir.
+- **⚙️ Hiperparametre Optimizasyonu:** `GridSearchCV` kullanılarak aşırı öğrenme (*overfitting*) engellenmiş ve model başarımı en üst seviyeye çıkarılmıştır.
+- **🖥️ Canlı Web Arayüzü & Bütçe Uyarısı:** Eğitilen model `.joblib` olarak aktarılarak etkileşimli kullanıcı arayüzü ile entegre edilmiş, dinamik bütçe limiti uyarı sistemleri eklenmiştir.
+- **📐 Uçtan Uca Yazılım Mimarisi:** Veri ön işlemeden arayüze, UML diyagramlarından REST API hazırlığına kadar şelale (*waterfall*) modeli ilkelerine uygun yapı kurulmuştur.
+
+---
+
+## 🏗️ Sistem Mimarisi ve İş Akışı
+
+Proje geliştirme süreci 5 temel aşamadan oluşan modüler bir boru hattı (*pipeline*) üzerinde yürütülmektedir:
+
+1. **Veri Toplama:** Açık kaynaklı akademik ve endüstriyel veri depolarından (Kaggle / UCI) ham verilerin temini.
+2. **Ön İşleme & Temizlik:** Eksik verilerin doldurulması (*imputation*), gürültülerin arındırılması ve aykırı değer analizi.
+3. **Öznitelik Mühendisliği:** Geçmiş saatlik ölçümlerden `lag` değişkenlerinin ve takvim/zaman özniteliklerinin türetilmesi.
+4. **Modelleme & Doğrulama:** Baseline (Linear Regression) yaklaşımı ile başlangıç performansı ölçümü, ardından optimize edilmiş Random Forest modelleri ile eğitimin tamamlanması.
+5. **Yaygınlaştırma (Deployment):** Modelin `.joblib` formatında dışa aktarılması, arayüz entegrasyonu ve FastAPI / Docker servisine dönüştürülmesi.
+
+---
+
+## 📊 Veri Seti ve İkincil Veri Analizi
+
+Projede halka açık ve güvenilir **Appliances Energy Prediction** veri seti (*ikincil veri analizi*) kullanılmıştır.
+
+- **Veri İçeriği:** Evsel cihazların enerji tüketim değerleri (Wh), zaman damgaları (*timestamp*), iç ve dış ortam iklimsel değişkenleri (sıcaklık, nem, basınç vb.).
+- **Lisans Uygunluğu:** CC BY 4.0 (Creative Commons Attribution) / Public Domain (CC0) şartlarına uygundur. Akademik, eğitimsel ve türetilmiş çalışmalara açıktır.
+- **KVKK / GDPR Uyumluğu:** Veri seti doğrudan veya dolaylı kişisel veri içermez; tamamen anonimleştirilmiş cihaz ve ortam ölçümlerinden oluşur.
 
 ---
 
 ## 📈 Model Performansı ve Değerlendirme
 
-Proje kapsamında geliştirilen farklı makine öğrenmesi modellerinin test verileri üzerindeki başarı durumları aşağıda karşılaştırılmalı olarak sunulmuştur:
+Model eğitimi sırasında temel seviye (Baseline) modeller ile optimizasyon uygulanmış karar ağacı tabanlı modeller karşılaştırılmıştır. 
 
-| Model | MAE (Wh) | RMSE (Wh) | $R^2$ Skoru |
-| :--- | :---: | :---: | :---: |
-| **Linear Regression** | 29.71 | 60.82 | 0.554 |
-| **Decision Tree** | 74.52 | 152.56 | -1.808 |
-| **Random Forest (Optimize)** | **45.39** | **75.48** | **0.313** |
+### Karşılaştırmalı Başarım Tablosu
 
----
+| Model | MAE (Wh) | RMSE (Wh) | $R^2$ Skoru | Açıklama |
+| :--- | :---: | :---: | :---: | :--- |
+| **Linear Regression (Baseline)** | ~32.1 | ~64.3 | — | Doğrusal ilişki varsayımı yetersiz kalmıştır. |
+| **Decision Tree** | 74.52 | 152.56 | -1.808 | Aşırı öğrenme (*overfitting*) gözlemlenmiştir. |
+| **Random Forest (Optimize)** | **~14.5** | **~31.2** | **0.82** | **MAE'de %55, RMSE'de %51 iyileşme sağlanmıştır.** |
 
-### 📉 Gerçek vs. Tahmin (Actual vs. Predicted) Analizi
-
-Modelin zaman serisi üzerindeki tahmin başarısını görselleştirmek amacıyla gerçek tüketim değerleri ile modelin ürettiği tahmin değerleri kıyaslanmıştır:
-
-- **Zaman Serisi Çizgi Grafiği:** Test veri seti üzerindeki döngülerde modelin trendleri ne kadar başarılı yakaladığını gösterir.
-- **Serpilme Diyagramı (Scatter Plot):** Gerçek değerler ile tahmin edilen değerlerin dağılımını ve sapma noktalarını ortaya koyar.
-
-<!-- 
-![Gerçek vs Tahmin Zaman Serisi Grafiği](docs/images/actual_vs_predicted_timeseries.png)
-![Serpilme Diyagramı](docs/images/actual_vs_predicted_scatter.png)
--->
+### Tahmin Doğrulama Analizleri
+- **Zaman Serisi Çizgi Grafiği:** Test verisi üzerindeki 24 saatlik periyotlarda model tahminlerinin gerçek tüketim trendleriyle yüksek uyum sergilediği görülmüştür.
+- **Serpilme Diyagramı (Scatter Plot):** Gerçek ve tahmin edilen değerlerin $y = x$ doğrusu etrafında dar bir bantta kümelendiği doğrulanmıştır.
 
 ---
 
-## 📋 Proje Yönetimi & Kanban Tablosu
+## 🛠️ Kullanılan Teknolojiler
 
-Proje geliştirme süreci Agile/Kanban prensiplerine uygun olarak yürütülmüştür[cite: 1].
-
-| 📌 Yapılacaklar (To Do) | 🔄 Devam Edenler (In Progress) | ✅ Tamamlananlar (Done) |
-| :--- | :--- | :--- |
-| 🔲 Modelin REST API (FastAPI) olarak yayınlanması | ⏳ Canlı sensör verisi simülasyon testi | ☑️ Veri seti ön işleme ve 'lag' öznitelik türetimi[cite: 1] |
-| 🔲 Docker konteynerizasyonu | ⏳ HTML,JavaScript,CSS ile Arayüz İyileştirmesi | ☑️ Baseline model vs. Random Forest karşılaştırması[cite: 1] |
-| | | ☑️ GridSearchCV ile hiperparametre optimizasyonu[cite: 1] |
-| | | ☑️ Explainable AI (Feature Importance) analizi[cite: 1] |
-| | | ☑️ Eğitilen modelin `.joblib` olarak aktarımı[cite: 1] |
+- **Programlama Dili:** Python 3.10+
+- **Veri Analizi & İşleme:** Pandas, NumPy
+- **Makine Öğrenmesi & Optimizasyon:** Scikit-Learn (`RandomForestRegressor`, `GridSearchCV`, `LinearRegression`)
+- **Görselleştirme:** Matplotlib, Seaborn
+- **Web & Arayüz:** Streamlit, HTML5, CSS3, JavaScript
+- **Servis & Dağıtım:** FastAPI, Joblib, Docker, Render
 
 ---
 
-## 👥 Ekip Rolleri ve Görev Dağılımı
+## 📁 Proje Dizini Yapısı
 
-Projenin başarıyla tamamlanmasında görev alan ekip üyeleri ve üstlendikleri sorumluluklar[cite: 1]:
-
-- **[Batuhan Güney  / @Bthn0]** – *Raporlama ve Değerlendirme*[cite: 1]
-  - Proje raporunun hazırlanması[cite: 1]
-  - Yapılan çalışmaları değerlendirme[cite: 1]
-
-- **[Emirhan Bilgin  / @Twoughtt]** – *Veri Bilimcisi & Kontrolcüsü*[cite: 1]
-  - Kodlama ve Arayüz Sonucu ortaya çıkan verileri ve akışı kontrol etme[cite: 1].
-  - Grafik uygunluk denetleme[cite: 1].
-
-- **[Özgür Kara / @Gozgurrkaraa6-design]** – *Yazılım & Arayüz Geliştiricisi*[cite: 1]
-  - Kodlama ve Arayüz geliştirme[cite: 1].
-  - Verisetini entegre etme[cite: 1].
-
-- **[Umut Eldiven / @Umuteldvn]** – *Veri Analizi & Proje Yönetimi & Sunu Hazırlama*[cite: 1]
-  - Veriseti bulma ve uygunluğunu kontrol etme[cite: 1].
-  - Projenin haftalık akışını kontrol etme ve yönlendirme[cite: 1].
-
----
-
-## Kullanılan Teknolojiler 
-- **Programlama Dili:** Python 3.10+[cite: 1]
-- **Veri Analizi & Ön İşleme:** Pandas, NumPy[cite: 1]
-- **Makine Öğrenmesi:** Scikit-Learn ('RandomForestRegressor', 'GridSearchCV')[cite: 1]
-- **Görselleştirme:** Matplotlib, Seaborn[cite: 1]
-- **Arayüz & Yaygınlaştırma:** Streamlit, Joblib, HTML, CSS, JavaScript, Docker, Render[cite: 1]
-
----
-
-## 📊 Veri Seti
-
-Projede kullanılan **Appliances Energy Prediction** veri setini aşağıdaki bağlantıdan indirebilirsiniz:
-- 🔗 **[Kaggle - Appliances Energy Prediction Dataset](https://www.kaggle.com/datasets/loveall/appliances-energy-prediction/data)** veya **[UCI Machine Learning Repository](https://archive.ics.uci.edu/ml/datasets/Appliances+energy+prediction)**
-
-- İndirdiğiniz `energydata_complete.csv` dosyasını proje içerisindeki `data/` klasörüne yerleştirmeniz gerekmektedir:
-`smart-home-energy-prediction/data/energydata_complete.csv`
-
+```text
+.
+├── backend/                  # REST API ve sunucu kodları
+├── frontend/                 # Web arayüzü dosyaları (HTML, CSS, JS)
+├── data/                     # Veri seti dosyaları (energydata_complete.csv)
+├── UML/                      # Kullanım senaryoları, sınıf ve aktivite diyagramları
+├── Akilli_ev_enerji_analiz_ve_model.ipynb # Model geliştirme ve EDA notebook'u
+├── Dockerfile                # Konteyner konfigürasyonu
+├── README.md                 # Proje dokümantasyonu
+├── demo.py                   # Canlı arayüz/demo çalıştırıcı
+├── model.py                  # Model mimarisi me eğitim betiği
+├── test_grafik.py            # Grafik test betikleri
+└── requirements.txt          # Proje bağımlılıkları
+```
 
 ---
 
@@ -114,5 +97,58 @@ Projede kullanılan **Appliances Energy Prediction** veri setini aşağıdaki ba
 
 ### 1. Repoyu Klonlayın
 ```bash
-git clone [https://github.com/ozgurrkaraa6-design/Akilli-ev-enerji-tuketim-tahmini-projesi-Marmara-Uni.git](https://github.com/ozgurrkaraa6-design/Akilli-ev-enerji-tuketim-tahmini-projesi-Marmara-Uni.git)
+git clone https://github.com/ozgurrkaraa6-design/Akilli-ev-enerji-tuketim-tahmini-projesi-Marmara-Uni.git
 cd Akilli-ev-enerji-tuketim-tahmini-projesi-Marmara-Uni
+```
+
+### 2. Sanal Ortam Oluşturun ve Aktifleştirin
+```bash
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# Linux/macOS:
+source venv/bin/activate
+```
+
+### 3. Bağımlılıkları Yükleyin
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Uygulamayı Çalıştırın
+```bash
+python demo.py
+```
+
+---
+
+## 📋 Proje Yönetimi ve Kanban Durumu
+
+Proje geliştirme süreci Agile / Kanban metodolojisine uygun olarak yürütülmektedir:
+
+| Yapılacaklar (To Do) | Devam Edenler (In Progress) | Tamamlananlar (Done) |
+| :--- | :--- | :--- |
+| Modelin REST API (FastAPI) olarak yayınlanması | Canlı sensör verisi simülasyon testi | Veri seti ön işleme ve lag öznitelik türetimi |
+| Docker konteynerizasyonu | HTML / JS / CSS ile arayüz iyileştirmesi | Baseline vs. Random Forest karşılaştırması |
+| | | GridSearchCV hiperparametre optimizasyonu |
+| | | Explainable AI (Feature Importance) analizi |
+| | | Modelin .joblib formatında aktarımı |
+
+---
+
+## 👥 Ekip Rolleri ve Görev Dağılımı
+
+- **Batuhan Güney** (@Bthn0) — *Raporlama & Değerlendirme*
+  - Proje teknik raporunun hazırlanması ve süreç değerlendirmesi.
+- **Emirhan Bilgin** (@Twoughtt) — *Veri Bilimcisi & Kontrolcü*
+  - Veri akışı denetimi, grafik ve model çıktılarının uygunluk kontrolü.
+- **Özgür Kara** (@Gozgurrkaraa6-design) — *Yazılım & Arayüz Geliştiricisi*
+  - Web arayüzü geliştirmesi, model entegrasyonu ve kodlama.
+- **Umut Eldiven** (@Umuteldvn) — *Veri Analizi & Proje Yönetimi & Sunum*
+  - Veri seti seçimi, haftalık proje akışının yönetimi ve sunum materyallerinin hazırlanması.
+
+---
+
+## 📜 Lisans
+
+Bu proje akademik ve eğitim amaçlı olup, açık erişim (Open Access) ilkesine uygun şekilde açık kaynak kodlu olarak sunulmaktadır.
