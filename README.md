@@ -130,8 +130,8 @@ Proje geliştirme süreci Agile / Kanban metodolojisine uygun olarak yürütülm
 | :--- | :--- | :--- |
 | | Modelin REST API (FastAPI) olarak yayınlanması |
 | | Canlı sensör verisi simülasyon testi |
-| | | Veri seti ön işleme ve lag öznitelik türetimi |
 | | HTML / JS / CSS ile arayüz iyileştirmesi | Baseline vs. Random Forest karşılaştırması |
+| | | Veri seti ön işleme ve lag öznitelik türetimi |
 | | | GridSearchCV hiperparametre optimizasyonu |
 | | | Explainable AI (Feature Importance) analizi |
 | | | Modelin .joblib formatında aktarımı |
