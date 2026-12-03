@@ -129,10 +129,11 @@ Proje geliştirme süreci Agile / Kanban metodolojisine uygun olarak yürütülm
 | Yapılacaklar (To Do) | Devam Edenler (In Progress) | Tamamlananlar (Done) |
 | :--- | :--- | :--- |
 | Modelin REST API (FastAPI) olarak yayınlanması | Canlı sensör verisi simülasyon testi | Veri seti ön işleme ve lag öznitelik türetimi |
-| Docker konteynerizasyonu | HTML / JS / CSS ile arayüz iyileştirmesi | Baseline vs. Random Forest karşılaştırması |
+| | HTML / JS / CSS ile arayüz iyileştirmesi | Baseline vs. Random Forest karşılaştırması |
 | | | GridSearchCV hiperparametre optimizasyonu |
 | | | Explainable AI (Feature Importance) analizi |
 | | | Modelin .joblib formatında aktarımı |
+| | | Docker konteynerizasyonu |
 
 ---
 
