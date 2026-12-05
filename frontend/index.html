@@ -181,19 +181,27 @@
         </div>
       </section>
 
-      <!-- Easy Slider-First Control Panel -->
-      <section aria-label="Hızlı Tahmin Ayarları" class="bg-surface-card border border-outline-soft rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+      <!-- 2-Tabbed Simulation Control Panel -->
+      <section aria-label="Simülasyon Ayarları" class="bg-surface-card border border-outline-soft rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
         <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div class="flex items-center gap-gutter-sm">
-            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">tune</span>
-            <h2 class="font-title text-title-md text-on-surface">Kolay Simülasyon Ayarları</h2>
+          <div role="tablist" aria-label="Simülasyon Modu" class="inline-flex p-1 rounded-full bg-surface-muted gap-1">
+            <button type="button" role="tab" id="sim-tab-easy" aria-selected="true" aria-controls="panel-sim-easy" class="sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-on-primary shadow-sm transition-colors">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+              <span class="font-label text-label-sm">Kolay Simülasyon Ayarları</span>
+            </button>
+            <button type="button" role="tab" id="sim-tab-table" aria-selected="false" aria-controls="panel-sim-table" class="sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-on-surface-muted hover:text-on-surface transition-colors">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_chart</span>
+              <span class="font-label text-label-sm">Ayarlar Tablosu</span>
+            </button>
           </div>
+
           <span id="thermal-delta-badge" class="font-mono text-mono-sm px-3 py-1 rounded-full bg-surface-muted text-on-surface-muted tabular-nums">
             Isıl Fark (ΔT): 12.5 °C
           </span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+        <!-- Tab 1: Kolay Simülasyon Ayarları (Sliders) -->
+        <div id="panel-sim-easy" role="tabpanel" aria-labelledby="sim-tab-easy" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
           <!-- Slider 1: Past Usage -->
           <div class="flex flex-col gap-2 bg-surface-muted rounded-md p-gutter-md">
             <div class="flex items-center justify-between gap-2">
@@ -231,39 +239,77 @@
           </div>
         </div>
 
-        <!-- Optional Detailed 3-Period Inputs -->
-        <details class="group pt-1">
-          <summary class="inline-flex items-center gap-1.5 font-label text-label-sm text-primary cursor-pointer select-none">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
-            <span>Detaylı 3 Dönem &amp; Gün Girişi (İsteğe Bağlı)</span>
-          </summary>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md pt-gutter-md">
-            <label class="flex flex-col gap-1">
-              <span id="label-prev-1" class="font-label text-label-sm text-on-surface-muted">Dün (kWh)</span>
-              <input type="number" id="prev_1_kwh" value="10.5" min="0.1" step="0.1" class="px-3 py-2 rounded-sm border border-outline-soft bg-surface-card text-on-surface font-mono text-mono-md tabular-nums">
-            </label>
-            <label class="flex flex-col gap-1">
-              <span id="label-prev-2" class="font-label text-label-sm text-on-surface-muted">2 Gün Önce (kWh)</span>
-              <input type="number" id="prev_2_kwh" value="9.8" min="0.1" step="0.1" class="px-3 py-2 rounded-sm border border-outline-soft bg-surface-card text-on-surface font-mono text-mono-md tabular-nums">
-            </label>
-            <label class="flex flex-col gap-1">
-              <span id="label-prev-3" class="font-label text-label-sm text-on-surface-muted">3 Gün Önce (kWh)</span>
-              <input type="number" id="prev_3_kwh" value="10.2" min="0.1" step="0.1" class="px-3 py-2 rounded-sm border border-outline-soft bg-surface-card text-on-surface font-mono text-mono-md tabular-nums">
-            </label>
-            <label class="flex flex-col gap-1">
-              <span class="font-label text-label-sm text-on-surface-muted">Başlangıç Günü</span>
-              <select id="start_weekday" class="px-3 py-2 rounded-sm border border-outline-soft bg-surface-card text-on-surface font-body text-body-md">
-                <option value="0">Pazartesi</option>
-                <option value="1">Salı</option>
-                <option value="2">Çarşamba</option>
-                <option value="3">Perşembe</option>
-                <option value="4">Cuma</option>
-                <option value="5">Cumartesi</option>
-                <option value="6">Pazar</option>
-              </select>
-            </label>
-          </div>
-        </details>
+        <!-- Tab 2: Ayarlar Tablosu (Editable Parameter Table) -->
+        <div id="panel-sim-table" role="tabpanel" aria-labelledby="sim-tab-table" class="hidden w-full overflow-x-auto border border-outline-soft rounded-md bg-surface-card">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-muted border-b border-outline-soft">
+              <tr>
+                <th scope="col" class="px-4 py-2.5 font-label text-label-sm text-on-surface-muted">Parametre</th>
+                <th scope="col" class="px-4 py-2.5 font-label text-label-sm text-on-surface-muted">Birim / Açıklama</th>
+                <th scope="col" class="px-4 py-2.5 text-right font-label text-label-sm text-on-surface-muted">Değer Girişi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-soft">
+              <tr class="hover:bg-surface-muted transition-colors">
+                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface" id="label-prev-1">Dün Harcanan Enerji</td>
+                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">En son dönem tüketimi (kWh)</td>
+                <td class="px-4 py-2 text-right">
+                  <input type="number" id="prev_1_kwh" value="10.5" min="0.1" step="0.1" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-muted transition-colors">
+                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface" id="label-prev-2">2 Gün Önceki Enerji</td>
+                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">İki dönem önceki tüketim (kWh)</td>
+                <td class="px-4 py-2 text-right">
+                  <input type="number" id="prev_2_kwh" value="9.8" min="0.1" step="0.1" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-muted transition-colors">
+                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface" id="label-prev-3">3 Gün Önceki Enerji</td>
+                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Üç dönem önceki tüketim (kWh)</td>
+                <td class="px-4 py-2 text-right">
+                  <input type="number" id="prev_3_kwh" value="10.2" min="0.1" step="0.1" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-muted transition-colors">
+                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface">Tahmin Başlangıç Günü</td>
+                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Hafta içi / sonu yük katsayısı</td>
+                <td class="px-4 py-2 text-right">
+                  <select id="start_weekday" class="w-36 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface font-body text-body-md">
+                    <option value="0">Pazartesi</option>
+                    <option value="1">Salı</option>
+                    <option value="2">Çarşamba</option>
+                    <option value="3">Perşembe</option>
+                    <option value="4">Cuma</option>
+                    <option value="5">Cumartesi</option>
+                    <option value="6">Pazar</option>
+                  </select>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-muted transition-colors">
+                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface">İç Sıcaklık (T1)</td>
+                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Hedef oda sıcaklığı (°C)</td>
+                <td class="px-4 py-2 text-right">
+                  <input type="number" id="table_T1" value="21.5" step="0.5" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-muted transition-colors">
+                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface">Dış Sıcaklık (T_out)</td>
+                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Ortam dış sıcaklığı (°C)</td>
+                <td class="px-4 py-2 text-right">
+                  <input type="number" id="table_T_out" value="9.0" step="0.5" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-muted transition-colors">
+                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface">Fatura Bütçe Hedefi</td>
+                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Üst fatura sınırı (TL)</td>
+                <td class="px-4 py-2 text-right">
+                  <input type="number" id="table_budget_limit" value="35" min="1" step="1" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <!-- Soft Budget Status Pill Banner -->
@@ -719,10 +765,41 @@
         document.getElementById("val-budget").textContent = `${budget} TL`;
         document.getElementById("thermal-delta-badge").textContent = `Isıl Fark (ΔT): ${Math.abs(T1 - T_out).toFixed(1)} °C`;
 
+        // Sync table inputs
+        const tT1 = document.getElementById("table_T1");
+        const tTout = document.getElementById("table_T_out");
+        const tBud = document.getElementById("table_budget_limit");
+        if (document.activeElement !== tT1) tT1.value = T1;
+        if (document.activeElement !== tTout) tTout.value = T_out;
+        if (document.activeElement !== tBud) tBud.value = budget;
+
         const data = computeForecast(selectedHorizon, p1, p2, p3, weekday, T1, T_out, budget);
         renderResults(data);
         updateSpotlights(weekday, T1, T_out);
       }
+
+      function switchSimTab(mode) {
+        const easyBtn = document.getElementById("sim-tab-easy");
+        const tableBtn = document.getElementById("sim-tab-table");
+        const easyPanel = document.getElementById("panel-sim-easy");
+        const tablePanel = document.getElementById("panel-sim-table");
+        const isEasy = mode === "easy";
+
+        easyBtn.setAttribute("aria-selected", isEasy ? "true" : "false");
+        tableBtn.setAttribute("aria-selected", isEasy ? "false" : "true");
+        easyBtn.className = isEasy
+          ? "sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-on-primary shadow-sm transition-colors"
+          : "sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-on-surface-muted hover:text-on-surface transition-colors";
+        tableBtn.className = !isEasy
+          ? "sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-on-primary shadow-sm transition-colors"
+          : "sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-on-surface-muted hover:text-on-surface transition-colors";
+
+        easyPanel.classList.toggle("hidden", !isEasy);
+        tablePanel.classList.toggle("hidden", isEasy);
+      }
+
+      document.getElementById("sim-tab-easy").addEventListener("click", () => switchSimTab("easy"));
+      document.getElementById("sim-tab-table").addEventListener("click", () => switchSimTab("table"));
 
       function switchHorizon(horizon) {
         selectedHorizon = horizon;
@@ -760,8 +837,22 @@
       ["T1", "T_out", "budget_limit"].forEach((id) => {
         document.getElementById(id).addEventListener("input", runPrediction);
       });
+
+      document.getElementById("table_T1").addEventListener("input", (e) => {
+        document.getElementById("T1").value = e.target.value;
+        runPrediction();
+      });
+      document.getElementById("table_T_out").addEventListener("input", (e) => {
+        document.getElementById("T_out").value = e.target.value;
+        runPrediction();
+      });
+      document.getElementById("table_budget_limit").addEventListener("input", (e) => {
+        document.getElementById("budget_limit").value = e.target.value;
+        runPrediction();
+      });
+
       ["prev_1_kwh", "prev_2_kwh", "prev_3_kwh", "start_weekday"].forEach((id) => {
-        document.getElementById(id).addEventListener("change", () => {
+        document.getElementById(id).addEventListener("input", () => {
           document.getElementById("slider-usage").value = document.getElementById("prev_1_kwh").value;
           runPrediction();
         });
