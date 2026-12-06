@@ -214,8 +214,8 @@
             <span class="hb-top"><span class="hb-dot" aria-hidden="true"></span><span class="hb-lbl">Dış Ortam</span></span>
             <span class="hb-val"><span id="bTout">—</span></span>
           </button>
-          <button type="button" class="hbadge backdrop-blur-xl" data-target="p1" data-field="fPrev" aria-label="Geçmiş 3 gün tüketimini düzenle">
-            <span class="hb-top"><span class="hb-dot" aria-hidden="true"></span><span class="hb-lbl">3 Günlük Baz</span></span>
+          <button type="button" class="hbadge backdrop-blur-xl" data-target="p1" data-field="fPrev" aria-label="Geçmiş dönem tüketimini düzenle">
+            <span class="hb-top"><span class="hb-dot" aria-hidden="true"></span><span id="bBaseLbl" class="hb-lbl">3 Günlük Baz</span></span>
             <span class="hb-val"><span id="bBase">—</span></span>
           </button>
         </div>
@@ -228,7 +228,7 @@
         <h2 class="text-sm font-medium">Konfor &amp; Maliyet Özeti</h2>
         <dl class="mt-4 flex flex-col gap-3 text-xs">
           <div class="flex items-center justify-between gap-3"><dt class="text-mute">İklimlendirme</dt><dd id="hvacStatus" class="sk text-right font-medium">—</dd></div>
-          <div class="flex items-center justify-between gap-3"><dt class="text-mute">Tüketim Eğilimi</dt><dd id="trendStatus" class="sk text-right font-medium">—</dd></div>
+          <div class="flex items-center justify-between gap-3"><dt class="text-mute">Dönem Eğilimi</dt><dd id="trendStatus" class="sk text-right font-medium">—</dd></div>
           <div class="flex items-center justify-between gap-3"><dt class="text-mute">Birim Maliyet</dt><dd id="unitCost" class="sk text-right font-medium">—</dd></div>
         </dl>
       </div>
@@ -291,7 +291,7 @@
               <span id="changeBadge" class="sk fld rounded-full px-2 py-0.5 text-xs font-semibold">—</span>
             </div>
             <p class="sk mt-6 break-words text-4xl font-light tracking-tight xl:text-5xl 2xl:text-6xl"><span id="totalKwh">—</span><span class="ml-1 text-lg font-normal text-mute">kWh</span></p>
-            <p class="mt-3 text-xs text-mute">Geçmiş 3 gün ortalamasına göre değişim</p>
+            <p id="compareNote" class="mt-3 text-xs text-mute">Seçili dönem ortalamasına göre değişim</p>
           </article>
 
           <article class="card rise flex min-w-0 flex-col justify-between p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.24s">
@@ -372,10 +372,10 @@
             </div>
 
             <fieldset id="fPrev" class="field grid grid-cols-3 gap-2">
-              <legend class="mb-2 text-xs text-mute">Geçmiş 3 Gün (kWh)</legend>
-              <label class="flex flex-col gap-1 text-[11px] text-mute">Dün<input id="p1" type="number" step="0.1" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" /></label>
-              <label class="flex flex-col gap-1 text-[11px] text-mute">2 gün önce<input id="p2" type="number" step="0.1" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" /></label>
-              <label class="flex flex-col gap-1 text-[11px] text-mute">3 gün önce<input id="p3" type="number" step="0.1" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" /></label>
+              <legend id="prevLegend" class="mb-2 text-xs text-mute">Son 3 Hafta Referansı (kWh)</legend>
+              <label class="flex flex-col gap-1 text-[11px] text-mute"><span id="prevLbl1">1. Hafta</span><input id="p1" type="number" step="0.1" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" /></label>
+              <label class="flex flex-col gap-1 text-[11px] text-mute"><span id="prevLbl2">2. Hafta</span><input id="p2" type="number" step="0.1" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" /></label>
+              <label class="flex flex-col gap-1 text-[11px] text-mute"><span id="prevLbl3">3. Hafta</span><input id="p3" type="number" step="0.1" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" /></label>
             </fieldset>
 
             <div class="grid grid-cols-2 gap-2">
@@ -406,8 +406,34 @@
   const fmt = (n, d = 1) => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const DAYS = { daily: 1, weekly: 7, monthly: 30 };
   const PERIOD_TXT = { daily: 'Önümüzdeki 24 saat', weekly: 'Önümüzdeki 7 gün', monthly: 'Önümüzdeki 30 gün' };
+  const PREV_META = {
+    daily: {
+      legend: 'Son 3 Gün Referansı (kWh)',
+      badge: '3 Günlük Baz',
+      labels: ['Dün', '2 gün önce', '3 gün önce'],
+    },
+    weekly: {
+      legend: 'Son 3 Hafta Referansı (kWh)',
+      badge: '3 Haftalık Baz',
+      labels: ['1. Hafta', '2. Hafta', '3. Hafta'],
+    },
+    monthly: {
+      legend: 'Son 3 Ay Referansı (kWh)',
+      badge: '3 Aylık Baz',
+      labels: ['1. Ay', '2. Ay', '3. Ay'],
+    },
+  };
   const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
   const state = { horizon: 'weekly', chartType: 'bar', last: null };
+
+  function updatePeriodLabels() {
+    const meta = PREV_META[state.horizon] || PREV_META.weekly;
+    $('prevLegend').textContent = meta.legend;
+    $('bBaseLbl').textContent = meta.badge;
+    $('prevLbl1').textContent = meta.labels[0];
+    $('prevLbl2').textContent = meta.labels[1];
+    $('prevLbl3').textContent = meta.labels[2];
+  }
 
   function setRangeFill(r) {
     const p = ((r.value - r.min) / (r.max - r.min)) * 100;
@@ -454,28 +480,37 @@
 
   function localPredict(p) {
     const days = DAYS[p.horizon];
-    const base = 0.5 * p.prev_1_kwh + 0.3 * p.prev_2_kwh + 0.2 * p.prev_3_kwh;
+    const avgInputDay = (p.prev_1_kwh + p.prev_2_kwh + p.prev_3_kwh) / 3;
     const heat = Math.max(0, p.T1 - p.T_out - 4) * 0.42;
     const cool = Math.max(0, p.T_out - 27) * 0.55;
-    const dayKwh = base * 0.82 + heat + cool;
-    const weekendF = (wd) => (wd >= 5 ? 1.12 : 0.97);
+    const baseDayKwh = avgInputDay + heat + cool;
+
     let labels = [], values = [];
     if (p.horizon === 'daily') {
       const sum = HOURLY.reduce((a, b) => a + b, 0);
-      const d = dayKwh * weekendF(p.start_weekday);
+      const weekendMult = p.start_weekday >= 5 ? 1.08 : 1.0;
+      const d = baseDayKwh * weekendMult;
       labels = HOURLY.map((_, h) => String(h).padStart(2, '0') + ':00');
       values = HOURLY.map((w) => r2((w / sum) * d));
-    } else {
-      for (let i = 0; i < days; i++) {
+    } else if (p.horizon === 'weekly') {
+      for (let i = 0; i < 7; i++) {
         const wd = (p.start_weekday + i) % 7;
-        const noise = 1 + 0.06 * Math.sin(i * 1.7 + p.prev_1_kwh) + 0.03 * Math.cos(i * 0.9);
-        const drift = p.horizon === 'monthly' ? 1 + (i / days) * (p.T_out < 10 ? 0.06 : -0.03) : 1;
-        values.push(r2(dayKwh * weekendF(wd) * noise * drift));
-        labels.push(p.horizon === 'weekly' ? WD[wd] : String(i + 1));
+        const dayMult = wd >= 5 ? 1.08 : 1.0;
+        values.push(r2(baseDayKwh * dayMult));
+        labels.push(WD[wd]);
+      }
+    } else {
+      for (let i = 0; i < 30; i++) {
+        const wd = (p.start_weekday + i) % 7;
+        const dayMult = wd >= 5 ? 1.08 : 1.0;
+        values.push(r2(baseDayKwh * dayMult));
+        labels.push(String(i + 1));
       }
     }
+
     const total = values.reduce((a, b) => a + b, 0);
-    const prevAvg = (p.prev_1_kwh + p.prev_2_kwh + p.prev_3_kwh) / 3;
+    const periodAvg = total / days;
+    const baselinePeriodTotal = avgInputDay * days;
     const lowLimit = TARIFF.lowLimitPerDay * days;
     const low = Math.min(total, lowLimit);
     const high = Math.max(0, total - lowLimit);
@@ -485,15 +520,25 @@
       : lowLimit + (p.budget_limit - lowLimit * TARIFF.lowPrice) / TARIFF.highPrice;
     const reduce = Math.max(0, total - target);
     const peakIdx = values.indexOf(Math.max(...values));
+
     return {
-      total_kwh: r2(total), total_bill_tl: r2(bill),
-      change_percent: r2(prevAvg > 0 ? (total / (prevAvg * days) - 1) * 100 : 0),
-      daily_avg_kwh: r2(total / days), low_kwh: r2(low), high_kwh: r2(high),
-      co2_kg: r2(total * TARIFF.co2), budget_limit: r2(p.budget_limit),
-      budget_exceeded: bill > p.budget_limit, target_max_kwh: r2(target),
-      kwh_to_reduce: r2(reduce), daily_kwh_to_reduce: r2(reduce / days),
-      peak_label: labels[peakIdx], peak_value: values[peakIdx],
-      unit_label: p.horizon === 'daily' ? 'kWh/saat' : 'kWh/gün', labels, values,
+      total_kwh: r2(total),
+      total_bill_tl: r2(bill),
+      change_percent: r2(baselinePeriodTotal > 0 ? ((total - baselinePeriodTotal) / baselinePeriodTotal) * 100 : 0),
+      daily_avg_kwh: r2(periodAvg),
+      low_kwh: r2(low),
+      high_kwh: r2(high),
+      co2_kg: r2(total * TARIFF.co2),
+      budget_limit: r2(p.budget_limit),
+      budget_exceeded: bill > p.budget_limit,
+      target_max_kwh: r2(target),
+      kwh_to_reduce: r2(reduce),
+      daily_kwh_to_reduce: r2(reduce / days),
+      peak_label: labels[peakIdx],
+      peak_value: values[peakIdx],
+      unit_label: p.horizon === 'daily' ? 'kWh/saat' : 'kWh/gün',
+      labels,
+      values,
     };
   }
 
@@ -544,6 +589,11 @@
     const up = d.change_percent >= 0;
     $('changeBadge').textContent = (up ? '▲ +' : '▼ ') + fmt(d.change_percent) + '%';
     $('changeBadge').className = 'sk rounded-full px-2 py-0.5 text-xs font-semibold ' + (up ? 'bg-warn/10 text-warn' : 'bg-good/15 text-good');
+    $('compareNote').textContent = state.horizon === 'weekly'
+      ? '7 günlük dönem bazına göre değişim'
+      : state.horizon === 'monthly'
+        ? '30 günlük dönem bazına göre değişim'
+        : '24 saatlik dönem bazına göre değişim';
 
     $('unitLbl').textContent = d.unit_label;
     $('peakVal').textContent = fmt(d.peak_value, 2) + ' ' + d.unit_label;
@@ -651,6 +701,8 @@
     const bv = parseFloat($('budget').value);
     if (!Number.isNaN(bv)) $('budget').value = Math.round((bv / prevDays) * DAYS[state.horizon]);
     setActive('.hz', 'h', state.horizon);
+    updatePeriodLabels();
+    updateBadges();
     $('periodLbl').textContent = PERIOD_TXT[state.horizon];
     if (state.last) predict();
   }));
@@ -702,6 +754,7 @@
   $('wd').value = String(todayWd);
   setActive('.hz', 'h', state.horizon);
   setActive('.ct', 'ct', state.chartType);
+  updatePeriodLabels();
   setDefaults();
 
   const g = $('gTicks');
