@@ -11,24 +11,143 @@
       var t = null;
       try { t = localStorage.getItem('theme'); } catch (e) {}
       var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (dark) {
-        document.documentElement.classList.add('dark');
-        var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute('content', '#070816');
-      }
+      if (dark) document.documentElement.classList.add('dark');
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
-  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script defer src="./app.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Outfit', 'system-ui', 'sans-serif'] },
+          colors: {
+            ink: 'rgb(var(--ink) / <alpha-value>)',
+            mute: 'rgb(var(--mute) / <alpha-value>)',
+            line: 'rgb(var(--line) / <alpha-value>)',
+            onink: 'rgb(var(--onink) / <alpha-value>)',
+            acc: 'rgb(var(--acc) / <alpha-value>)',
+            onacc: 'rgb(var(--onacc) / <alpha-value>)',
+            good: 'rgb(var(--good) / <alpha-value>)',
+            warn: '#E5484D',
+            volt: '#F5B841',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      --base: 240 241 255; --ink: 27 28 66; --mute: 92 95 130; --line: 150 157 196;
+      --card: 255 255 255; --onink: 255 255 255;
+      --acc: 79 70 229; --onacc: 255 255 255; --good: 5 150 105;
+      --glass-bg: linear-gradient(135deg, rgba(255,255,255,0.58), rgba(255,255,255,0.30));
+      --glass-edge: rgba(255,255,255,0.72);
+      --glass-hi: rgba(255,255,255,0.85);
+      --glass-shadow: 0 18px 50px -26px rgba(55,55,140,0.38);
+      --m1: 196 181 253; --m2: 125 211 252; --m3: 253 186 204; --m4: 167 243 208; --blob: 0.85;
+    }
+    html.dark {
+      --base: 7 8 22; --ink: 234 236 255; --mute: 151 156 196; --line: 98 105 152;
+      --card: 30 32 78; --onink: 10 10 38;
+      --acc: 129 140 248; --onacc: 10 10 38; --good: 52 211 153;
+      --glass-bg: linear-gradient(135deg, rgba(70,76,160,0.30), rgba(18,20,58,0.34));
+      --glass-edge: rgba(255,255,255,0.13);
+      --glass-hi: rgba(255,255,255,0.16);
+      --glass-shadow: 0 22px 54px -26px rgba(0,0,0,0.85);
+      --m1: 99 102 241; --m2: 14 165 233; --m3: 168 85 247; --m4: 20 184 166; --blob: 0.40;
+      color-scheme: dark;
+    }
+    html { background: rgb(var(--base)); scroll-padding-top: env(safe-area-inset-top, 0px); }
+    html, body { transition: background-color .3s ease, color .3s ease; }
+    body { margin: 0; padding: 0; font-family: 'Outfit', system-ui, sans-serif; background: rgb(var(--base)); color: rgb(var(--ink)); }
+    img { max-width: 100%; }
+    [hidden]:not([hidden=until-found i]) { display: none !important; }
+
+    .mesh { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: rgb(var(--base)); }
+    .mesh i { position: absolute; display: block; border-radius: 9999px; filter: blur(90px); opacity: var(--blob); transition: opacity .4s ease, background-color .4s ease; }
+    .mesh .b1 { width: 58vmax; height: 58vmax; left: -14vmax; top: -18vmax; background: rgb(var(--m1)); }
+    .mesh .b2 { width: 50vmax; height: 50vmax; right: -12vmax; top: -10vmax; background: rgb(var(--m2)); }
+    .mesh .b3 { width: 52vmax; height: 52vmax; left: -10vmax; bottom: -26vmax; background: rgb(var(--m3)); }
+    .mesh .b4 { width: 46vmax; height: 46vmax; right: -8vmax; bottom: -20vmax; background: rgb(var(--m4)); }
+    .mesh::after { content: ""; position: absolute; inset: 0;
+      background: radial-gradient(60% 50% at 50% 45%, rgb(var(--base) / 0.0) 0%, rgb(var(--base) / 0.25) 100%); }
+
+    .glass, .card, .hbadge, .pill { background: var(--glass-bg); border: 1px solid var(--glass-edge);
+      box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-shadow); transition: border-color .3s ease, background .3s ease; }
+    .card { border-radius: 24px; }
+    .glass { border-radius: 24px; }
+    .pill { border-radius: 9999px; }
+    .tile { background: rgb(var(--ink) / 0.05); border: 1px solid rgb(var(--ink) / 0.07); border-radius: 18px; }
+    .fld { background: rgb(var(--ink) / 0.06); border: 1px solid rgb(var(--ink) / 0.08); }
+    .g-track { stroke: rgb(var(--ink) / 0.10); }
+    .g-dot { stroke: rgb(var(--card)); }
+
+    #houseWrap svg { transition: filter .3s ease; filter: drop-shadow(0 24px 30px rgba(60,60,140,0.22)); }
+    html.dark #houseWrap svg { filter: brightness(0.8) saturate(1.1) drop-shadow(0 24px 34px rgba(0,0,0,0.5)); }
+
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    body.is-loading .sk {
+      color: transparent !important;
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgb(var(--ink) / 0.07) 0%, rgb(var(--ink) / 0.16) 50%, rgb(var(--ink) / 0.07) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s ease-in-out infinite;
+    }
+    body.is-loading .sk * { visibility: hidden; }
+    .chart-skel { display: none; }
+    body.is-loading .chart-skel { display: flex; }
+    body.is-loading .chart-wrap canvas { opacity: 0.15; }
+    .chart-wrap canvas { transition: opacity .3s ease; }
+
+    .range { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; }
+    .range:focus-visible { outline: 2px solid rgb(var(--acc)); outline-offset: 4px; border-radius: 6px; }
+    .range::-webkit-slider-runnable-track {
+      height: 22px; border-radius: 6px;
+      background:
+        repeating-linear-gradient(90deg, rgb(var(--ink) / 0.22) 0 1px, transparent 1px 6px),
+        linear-gradient(90deg, rgb(var(--acc) / 0.22) 0%, rgb(var(--acc) / 0.22) var(--p, 50%), rgb(var(--ink) / 0.07) var(--p, 50%));
+    }
+    .range::-moz-range-track {
+      height: 22px; border-radius: 6px;
+      background:
+        repeating-linear-gradient(90deg, rgb(var(--ink) / 0.22) 0 1px, transparent 1px 6px),
+        linear-gradient(90deg, rgb(var(--acc) / 0.22) 0%, rgb(var(--acc) / 0.22) var(--p, 50%), rgb(var(--ink) / 0.07) var(--p, 50%));
+    }
+    .range::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 30px; margin-top: -4px; border-radius: 2px; background: rgb(var(--acc)); box-shadow: 0 0 0 4px rgb(var(--acc) / 0.18); }
+    .range::-moz-range-thumb { width: 4px; height: 30px; border: 0; border-radius: 2px; background: rgb(var(--acc)); box-shadow: 0 0 0 4px rgb(var(--acc) / 0.18); }
+
+    .num { -moz-appearance: textfield; appearance: textfield; }
+    .num::-webkit-outer-spin-button, .num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .hbadge { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+      padding: 10px 14px; border-radius: 16px; line-height: 1.25; cursor: pointer; color: rgb(var(--ink));
+      transition: transform .2s ease, border-color .2s ease, background .3s ease; }
+    .hbadge:hover { transform: translateY(-2px); border-color: rgb(var(--acc)); }
+    .hb-top { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 6px; font-size: 11px; }
+    .hb-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--mute)); }
+    .hb-val { font-size: 15px; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .hbadge:focus-visible { outline: 2px solid rgb(var(--acc)); outline-offset: 2px; }
+    .hb-dot { width: 8px; height: 8px; border-radius: 999px; background: #F5B841; box-shadow: 0 0 0 3px rgb(245 184 65 / 0.3); flex-shrink: 0; }
+    @keyframes field-flash { 0% { box-shadow: 0 0 0 0 rgb(var(--acc) / 0); background: rgb(var(--acc) / 0.16); } 100% { box-shadow: 0 0 0 0 rgb(var(--acc) / 0); background: transparent; } }
+    .field { border-radius: 12px; margin: -6px; padding: 6px; }
+    .field.flash { animation: field-flash 1.4s ease-out; outline: 2px solid rgb(var(--acc) / 0.55); outline-offset: 0; }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .rise { opacity: 0; animation: rise .7s cubic-bezier(.2,.7,.2,1) forwards; }
+    @media (prefers-reduced-motion: reduce) { .rise, body.is-loading .sk { animation: none; opacity: 1; } }
+  </style>
 </head>
 <body>
 
-<div class="mesh" aria-hidden="true"></div>
+<div class="mesh" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
 
 <main class="relative z-10 flex min-h-screen w-full flex-col text-ink antialiased lg:flex-row">
 
@@ -96,7 +215,7 @@
             <span class="hb-val"><span id="bTout">—</span></span>
           </button>
           <button type="button" class="hbadge backdrop-blur-xl" data-target="p1" data-field="fPrev" aria-label="Geçmiş dönem tüketimini düzenle">
-            <span class="hb-top"><span class="hb-dot" aria-hidden="true"></span><span id="bBaseLbl" class="hb-lbl">3 Haftalık Baz</span></span>
+            <span class="hb-top"><span class="hb-dot" aria-hidden="true"></span><span id="bBaseLbl" class="hb-lbl">3 Günlük Baz</span></span>
             <span class="hb-val"><span id="bBase">—</span></span>
           </button>
         </div>
@@ -105,7 +224,7 @@
 
     <!-- Glass comfort & cost summary card -->
     <div class="relative z-10 order-2 px-6 pt-6 md:px-8 lg:order-1 lg:pt-8 2xl:px-10">
-      <div class="glass rise w-full p-5 text-ink backdrop-blur-xl lg:max-w-xs" style="animation-delay:.08s">
+      <div class="glass rise w-full p-5 text-ink backdrop-blur-xl lg:max-w-xs" style="animation-delay:.15s">
         <h2 class="text-sm font-medium">Konfor &amp; Maliyet Özeti</h2>
         <dl class="mt-4 flex flex-col gap-3 text-xs">
           <div class="flex items-center justify-between gap-3"><dt class="text-mute">İklimlendirme</dt><dd id="hvacStatus" class="sk text-right font-medium">—</dd></div>
@@ -123,7 +242,7 @@
         <button type="button" role="radio" data-h="monthly" class="hz rounded-full px-4 py-1.5 text-sm font-medium transition">Aylık</button>
       </div>
       <div class="flex flex-wrap items-end justify-between gap-4">
-        <h1 class="rise min-w-0 text-balance text-4xl font-semibold leading-[1.05] tracking-tight text-ink md:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl" style="animation-delay:.03s">Akıllı Ev<br/>Enerji Tahmini</h1>
+        <h1 class="rise min-w-0 text-balance text-4xl font-semibold leading-[1.05] tracking-tight text-ink md:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl" style="animation-delay:.05s">Akıllı Ev<br/>Enerji Tahmini</h1>
         <p class="shrink-0 pb-1 text-right text-xs text-ink/60"><span id="todayLbl" class="block font-medium text-ink/80"></span><span id="periodLbl"></span></p>
       </div>
     </div>
@@ -138,7 +257,7 @@
 
       <!-- Column A -->
       <div class="contents xl:col-span-7 xl:flex xl:flex-col xl:gap-6">
-        <article class="card rise min-w-0 p-5 backdrop-blur-xl md:col-span-2 md:p-6 2xl:p-7" style="animation-delay:.06s">
+        <article class="card rise min-w-0 p-5 backdrop-blur-xl md:col-span-2 md:p-6 2xl:p-7" style="animation-delay:.1s">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 class="text-sm font-medium text-mute">Tüketim Projeksiyonu</h2>
@@ -166,7 +285,7 @@
         </article>
 
         <div class="contents xl:grid xl:grid-cols-2 xl:gap-6">
-          <article class="card rise flex min-w-0 flex-col justify-between p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.10s">
+          <article class="card rise flex min-w-0 flex-col justify-between p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.18s">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="text-sm font-medium text-mute">Toplam Tüketim</h2>
               <span id="changeBadge" class="sk fld rounded-full px-2 py-0.5 text-xs font-semibold">—</span>
@@ -175,23 +294,23 @@
             <p id="compareNote" class="mt-3 text-xs text-mute">Seçili dönem ortalamasına göre değişim</p>
           </article>
 
-          <article class="card rise flex min-w-0 flex-col justify-between p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.14s">
+          <article class="card rise flex min-w-0 flex-col justify-between p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.24s">
             <h2 class="text-sm font-medium text-mute">Tahmini Fatura</h2>
             <p class="sk mt-6 break-words text-4xl font-light tracking-tight xl:text-5xl 2xl:text-6xl"><span id="totalBill">—</span><span class="ml-1 text-lg font-normal text-mute">₺</span></p>
             <p class="mt-3 text-xs text-mute">Günlük ortalama <span id="dailyAvg" class="sk font-semibold text-ink">—</span> kWh</p>
           </article>
         </div>
 
-        <article class="card rise grid min-w-0 grid-cols-1 gap-4 p-4 backdrop-blur-xl sm:grid-cols-3 md:col-span-2 max-xl:order-last xl:flex-1 2xl:p-5" style="animation-delay:.22s">
+        <article class="card rise grid min-w-0 grid-cols-1 gap-4 p-4 backdrop-blur-xl sm:grid-cols-3 md:col-span-2 max-xl:order-last xl:flex-1 2xl:p-5" style="animation-delay:.42s">
           <div class="tile flex flex-col justify-center p-4">
             <p class="text-xs text-mute">EPDK 1. Kademe</p>
             <p class="sk mt-2 text-2xl font-light"><span id="lowKwh">—</span> <span class="text-sm text-mute">kWh</span></p>
-            <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10"><div id="lowBar" class="h-full w-0 rounded-full bg-ink transition-all duration-150"></div></div>
+            <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10"><div id="lowBar" class="h-full w-0 rounded-full bg-ink transition-all duration-700"></div></div>
           </div>
           <div class="tile flex flex-col justify-center p-4">
             <p class="text-xs text-mute">EPDK 2. Kademe</p>
             <p class="sk mt-2 text-2xl font-light"><span id="highKwh">—</span> <span class="text-sm text-mute">kWh</span></p>
-            <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10"><div id="highBar" class="h-full w-0 rounded-full bg-acc transition-all duration-150"></div></div>
+            <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10"><div id="highBar" class="h-full w-0 rounded-full bg-acc transition-all duration-700"></div></div>
           </div>
           <div class="tile flex flex-col justify-center p-4">
             <p class="text-xs text-mute">Karbon Ayak İzi</p>
@@ -203,7 +322,7 @@
 
       <!-- Column B -->
       <div class="contents xl:col-span-5 xl:flex xl:flex-col xl:gap-6">
-        <article class="card rise flex min-w-0 flex-col p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.16s">
+        <article class="card rise flex min-w-0 flex-col p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.3s">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-medium text-mute">Bütçe Kullanımı</h2>
             <span id="budgetFlag" class="sk rounded-md px-2 py-0.5 text-[11px] font-semibold">—</span>
@@ -212,8 +331,8 @@
             <svg viewBox="0 0 220 130" class="w-full" aria-hidden="true">
               <g id="gTicks"></g>
               <path class="g-track" d="M 25 115 A 85 85 0 0 1 195 115" fill="none" stroke-width="4" stroke-linecap="round"/>
-              <path id="gArc" d="M 25 115 A 85 85 0 0 1 195 115" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 999" style="stroke: rgb(var(--acc)); transition: stroke-dasharray .15s ease-out"/>
-              <circle id="gDot" class="g-dot" cx="25" cy="115" r="5" stroke-width="2" style="fill: rgb(var(--acc)); transition: cx .15s ease-out, cy .15s ease-out"/>
+              <path id="gArc" d="M 25 115 A 85 85 0 0 1 195 115" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 999" style="stroke: rgb(var(--acc)); transition: stroke-dasharray .8s cubic-bezier(.2,.7,.2,1)"/>
+              <circle id="gDot" class="g-dot" cx="25" cy="115" r="5" stroke-width="2" style="fill: rgb(var(--acc)); transition: cx .8s, cy .8s"/>
             </svg>
             <div class="absolute inset-x-0 bottom-1 flex flex-col items-center">
               <span class="text-[11px] text-mute">Kullanım</span>
@@ -228,7 +347,7 @@
           </dl>
         </article>
 
-        <article class="card rise min-w-0 p-5 backdrop-blur-xl md:p-6 xl:flex xl:flex-1 xl:flex-col 2xl:p-7" style="animation-delay:.20s">
+        <article class="card rise min-w-0 p-5 backdrop-blur-xl md:p-6 xl:flex xl:flex-1 xl:flex-col 2xl:p-7" style="animation-delay:.36s">
           <h2 class="text-sm font-medium text-mute">Parametreler</h2>
           <form id="form" class="mt-4 flex flex-col gap-4 xl:flex-1 xl:justify-between" novalidate>
             <div id="fT1" class="field">
@@ -281,5 +400,375 @@
   </section>
 </main>
 
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n, d = 1) => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const DAYS = { daily: 1, weekly: 7, monthly: 30 };
+  const PERIOD_TXT = { daily: 'Önümüzdeki 24 saat', weekly: 'Önümüzdeki 7 gün', monthly: 'Önümüzdeki 30 gün' };
+  const PREV_META = {
+    daily: {
+      legend: 'Son 3 Gün Referansı (kWh)',
+      badge: '3 Günlük Baz',
+      labels: ['Dün', '2 gün önce', '3 gün önce'],
+    },
+    weekly: {
+      legend: 'Son 3 Hafta Referansı (kWh)',
+      badge: '3 Haftalık Baz',
+      labels: ['1. Hafta', '2. Hafta', '3. Hafta'],
+    },
+    monthly: {
+      legend: 'Son 3 Ay Referansı (kWh)',
+      badge: '3 Aylık Baz',
+      labels: ['1. Ay', '2. Ay', '3. Ay'],
+    },
+  };
+  const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const state = { horizon: 'weekly', chartType: 'bar', last: null };
+
+  function updatePeriodLabels() {
+    const meta = PREV_META[state.horizon] || PREV_META.weekly;
+    $('prevLegend').textContent = meta.legend;
+    $('bBaseLbl').textContent = meta.badge;
+    $('prevLbl1').textContent = meta.labels[0];
+    $('prevLbl2').textContent = meta.labels[1];
+    $('prevLbl3').textContent = meta.labels[2];
+  }
+
+  function setRangeFill(r) {
+    const p = ((r.value - r.min) / (r.max - r.min)) * 100;
+    r.style.setProperty('--p', p + '%');
+  }
+  function bindPair(rangeId, numId) {
+    const r = $(rangeId), n = $(numId);
+    r.addEventListener('input', () => { n.value = r.value; setRangeFill(r); updateBadges(); });
+    n.addEventListener('input', () => {
+      const v = parseFloat(n.value);
+      if (!Number.isNaN(v)) { r.value = Math.min(Math.max(v, r.min), r.max); setRangeFill(r); }
+    });
+    r.addEventListener('change', () => predict());
+  }
+  bindPair('T1r', 'T1n');
+  bindPair('Toutr', 'Toutn');
+
+  function setTemp(id, v) { $(id + 'r').value = v; $(id + 'n').value = v; setRangeFill($(id + 'r')); }
+
+  function setDefaults() {
+    $('p1').value = 11.2; $('p2').value = 10.8; $('p3').value = 11.5;
+    setTemp('T1', 21); setTemp('Tout', 14);
+    $('budget').value = Math.round(32 * DAYS[state.horizon]);
+  }
+
+  function readPayload() {
+    const num = (id) => parseFloat($(id).value);
+    const p = {
+      horizon: state.horizon,
+      prev_1_kwh: num('p1'), prev_2_kwh: num('p2'), prev_3_kwh: num('p3'),
+      T1: num('T1n'), T_out: num('Toutn'),
+      start_weekday: parseInt($('wd').value, 10),
+      budget_limit: num('budget'),
+    };
+    const bad = Object.entries(p).filter(([k, v]) => k !== 'horizon' && (typeof v !== 'number' || Number.isNaN(v)));
+    if (bad.length) throw new Error('Lütfen tüm alanları geçerli sayılarla doldurun.');
+    if (p.prev_1_kwh < 0 || p.prev_2_kwh < 0 || p.prev_3_kwh < 0 || p.budget_limit < 0) throw new Error('Tüketim ve bütçe değerleri negatif olamaz.');
+    return p;
+  }
+
+  const TARIFF = { lowPrice: 2.59, highPrice: 3.89, lowLimitPerDay: 5000 / 365, co2: 0.442 };
+  const HOURLY = [0.55,0.45,0.4,0.38,0.4,0.55,0.9,1.35,1.25,0.95,0.85,0.85,0.95,0.9,0.85,0.9,1.05,1.4,1.75,1.85,1.7,1.45,1.1,0.8];
+  const r2 = (n) => Math.round(n * 100) / 100;
+
+  function localPredict(p) {
+    const days = DAYS[p.horizon];
+    const avgInputDay = (p.prev_1_kwh + p.prev_2_kwh + p.prev_3_kwh) / 3;
+    const heat = Math.max(0, p.T1 - p.T_out - 4) * 0.42;
+    const cool = Math.max(0, p.T_out - 27) * 0.55;
+    const baseDayKwh = avgInputDay + heat + cool;
+
+    let labels = [], values = [];
+    if (p.horizon === 'daily') {
+      const sum = HOURLY.reduce((a, b) => a + b, 0);
+      const weekendMult = p.start_weekday >= 5 ? 1.08 : 1.0;
+      const d = baseDayKwh * weekendMult;
+      labels = HOURLY.map((_, h) => String(h).padStart(2, '0') + ':00');
+      values = HOURLY.map((w) => r2((w / sum) * d));
+    } else if (p.horizon === 'weekly') {
+      for (let i = 0; i < 7; i++) {
+        const wd = (p.start_weekday + i) % 7;
+        const dayMult = wd >= 5 ? 1.08 : 1.0;
+        values.push(r2(baseDayKwh * dayMult));
+        labels.push(WD[wd]);
+      }
+    } else {
+      for (let i = 0; i < 30; i++) {
+        const wd = (p.start_weekday + i) % 7;
+        const dayMult = wd >= 5 ? 1.08 : 1.0;
+        values.push(r2(baseDayKwh * dayMult));
+        labels.push(String(i + 1));
+      }
+    }
+
+    const total = values.reduce((a, b) => a + b, 0);
+    const periodAvg = total / days;
+    const baselinePeriodTotal = avgInputDay * days;
+    const lowLimit = TARIFF.lowLimitPerDay * days;
+    const low = Math.min(total, lowLimit);
+    const high = Math.max(0, total - lowLimit);
+    const bill = low * TARIFF.lowPrice + high * TARIFF.highPrice;
+    const target = p.budget_limit <= lowLimit * TARIFF.lowPrice
+      ? p.budget_limit / TARIFF.lowPrice
+      : lowLimit + (p.budget_limit - lowLimit * TARIFF.lowPrice) / TARIFF.highPrice;
+    const reduce = Math.max(0, total - target);
+    const peakIdx = values.indexOf(Math.max(...values));
+
+    return {
+      total_kwh: r2(total),
+      total_bill_tl: r2(bill),
+      change_percent: r2(baselinePeriodTotal > 0 ? ((total - baselinePeriodTotal) / baselinePeriodTotal) * 100 : 0),
+      daily_avg_kwh: r2(periodAvg),
+      low_kwh: r2(low),
+      high_kwh: r2(high),
+      co2_kg: r2(total * TARIFF.co2),
+      budget_limit: r2(p.budget_limit),
+      budget_exceeded: bill > p.budget_limit,
+      target_max_kwh: r2(target),
+      kwh_to_reduce: r2(reduce),
+      daily_kwh_to_reduce: r2(reduce / days),
+      peak_label: labels[peakIdx],
+      peak_value: values[peakIdx],
+      unit_label: p.horizon === 'daily' ? 'kWh/saat' : 'kWh/gün',
+      labels,
+      values,
+    };
+  }
+
+  async function callApi(payload) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const res = await fetch('/api/predict', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload), signal: ctrl.signal,
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!Array.isArray(data.values) || !Array.isArray(data.labels)) throw new Error('Geçersiz yanıt');
+      return { data, live: true };
+    } catch (e) {
+      return { data: localPredict(payload), live: false };
+    } finally { clearTimeout(t); }
+  }
+
+  function setLoading(on) {
+    document.body.classList.toggle('is-loading', on);
+    $('submitBtn').disabled = on;
+    $('submitTxt').textContent = on ? 'Hesaplanıyor…' : 'Tahmini Hesapla';
+  }
+
+  let reqId = 0;
+  async function predict() {
+    let payload;
+    try { payload = readPayload(); $('formErr').classList.add('hidden'); }
+    catch (e) { $('formErr').textContent = e.message; $('formErr').classList.remove('hidden'); return; }
+    const id = ++reqId;
+    setLoading(true);
+    const [{ data, live }] = await Promise.all([callApi(payload), new Promise((r) => setTimeout(r, 650))]);
+    if (id !== reqId) return;
+    $('apiDot').className = 'h-2.5 w-2.5 shrink-0 rounded-full transition-colors ' + (live ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.75)]');
+    $('statusPill').title = live ? 'Sistem Aktif' : 'Sunucu Bağlantısı Yok';
+    updateBadges();
+    setLoading(false);
+    render(data);
+  }
+
+  function render(d) {
+    state.last = d;
+    $('totalKwh').textContent = fmt(d.total_kwh);
+    $('totalBill').textContent = fmt(d.total_bill_tl, 2);
+    $('dailyAvg').textContent = fmt(d.daily_avg_kwh, 2);
+    const up = d.change_percent >= 0;
+    $('changeBadge').textContent = (up ? '▲ +' : '▼ ') + fmt(d.change_percent) + '%';
+    $('changeBadge').className = 'sk rounded-full px-2 py-0.5 text-xs font-semibold ' + (up ? 'bg-warn/10 text-warn' : 'bg-good/15 text-good');
+    $('compareNote').textContent = state.horizon === 'weekly'
+      ? '7 günlük dönem bazına göre değişim'
+      : state.horizon === 'monthly'
+        ? '30 günlük dönem bazına göre değişim'
+        : '24 saatlik dönem bazına göre değişim';
+
+    $('unitLbl').textContent = d.unit_label;
+    $('peakVal').textContent = fmt(d.peak_value, 2) + ' ' + d.unit_label;
+    $('peakLbl').textContent = d.peak_label;
+
+    const ratio = d.budget_limit > 0 ? d.total_bill_tl / d.budget_limit : 0;
+    const clamped = Math.min(Math.max(ratio, 0), 1);
+    const len = Math.PI * 85;
+    $('gArc').setAttribute('stroke-dasharray', (len * clamped) + ' 999');
+    const gColor = d.budget_exceeded ? '#E5484D' : 'rgb(var(--acc))';
+    $('gArc').style.stroke = gColor;
+    const ang = Math.PI * (1 - clamped);
+    $('gDot').setAttribute('cx', 110 + 85 * Math.cos(ang));
+    $('gDot').setAttribute('cy', 115 - 85 * Math.sin(ang));
+    $('gDot').style.fill = gColor;
+    $('gPct').textContent = '%' + Math.round(ratio * 100);
+    $('budgetLimitOut').textContent = fmt(d.budget_limit, 0);
+    $('budgetFlag').textContent = d.budget_exceeded ? 'Bütçe Aşıldı' : 'Bütçe İçinde';
+    $('budgetFlag').className = 'sk rounded-md px-2 py-0.5 text-[11px] font-semibold ' + (d.budget_exceeded ? 'bg-warn text-white' : 'bg-good/15 text-good');
+    $('targetMax').textContent = fmt(d.target_max_kwh);
+    $('toReduce').textContent = fmt(d.kwh_to_reduce);
+    $('dailyReduce').textContent = fmt(d.daily_kwh_to_reduce, 2);
+
+    $('lowKwh').textContent = fmt(d.low_kwh);
+    $('highKwh').textContent = fmt(d.high_kwh);
+    const tierTotal = Math.max(d.low_kwh + d.high_kwh, 0.0001);
+    $('lowBar').style.width = (d.low_kwh / tierTotal) * 100 + '%';
+    $('highBar').style.width = (d.high_kwh / tierTotal) * 100 + '%';
+    $('co2').textContent = fmt(d.co2_kg);
+    $('co2km').textContent = fmt(d.co2_kg / 0.12, 0);
+
+    const tIn = parseFloat($('T1n').value);
+    const tOut = parseFloat($('Toutn').value);
+    const tDiff = tIn - tOut;
+    $('hvacStatus').textContent = tDiff > 4 ? `Isıtma (Δ ${fmt(tDiff)} °C)` : (tOut > 27 ? 'Soğutma Aktif' : 'Dengeli');
+    $('trendStatus').textContent = d.change_percent >= 0 ? `%${fmt(d.change_percent)} artış` : `%${fmt(Math.abs(d.change_percent))} tasarruf`;
+    $('unitCost').textContent = d.total_kwh > 0 ? `${fmt(d.total_bill_tl / d.total_kwh, 2)} ₺/kWh` : '—';
+
+    drawChart(d);
+  }
+
+  let chart;
+  const cssVar = (name) => 'rgb(' + getComputedStyle(document.documentElement).getPropertyValue(name).trim() + ')';
+  function drawChart(d) {
+    const inkT = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+    const lineT = getComputedStyle(document.documentElement).getPropertyValue('--line').trim();
+    const c = { line: 'rgb(' + lineT + ' / 0.55)', grid: 'rgb(' + inkT + ' / 0.08)', mute: cssVar('--mute'), ink: cssVar('--ink'), card: cssVar('--card'), acc: cssVar('--acc'), accSoft: 'rgba(' + getComputedStyle(document.documentElement).getPropertyValue('--acc').trim().split(' ').join(',') + ',' + (document.documentElement.classList.contains('dark') ? 0.18 : 0.10) + ')' };
+    const isDark = document.documentElement.classList.contains('dark');
+    const avg = d.values.reduce((a, b) => a + b, 0) / d.values.length;
+    const colors = d.values.map((v) => (v > avg ? c.acc : c.line));
+    const isBar = state.chartType === 'bar';
+    const thick = d.values.length > 20 ? 6 : 10;
+    const dataset = isBar
+      ? { type: 'bar', data: d.values, backgroundColor: colors, borderRadius: 3, barThickness: thick, maxBarThickness: thick }
+      : { type: 'line', data: d.values, borderColor: c.acc, borderWidth: 2, tension: 0.4, fill: true,
+          backgroundColor: c.accSoft, pointRadius: d.values.map((v) => (v === d.peak_value ? 4 : 0)),
+          pointBackgroundColor: c.acc, pointBorderColor: c.card, pointBorderWidth: 2 };
+    if (chart) chart.destroy();
+    chart = new Chart($('chart'), {
+      data: { labels: d.labels, datasets: [{ label: d.unit_label, ...dataset }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: { duration: 600 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: isDark ? 'rgba(10,12,38,0.92)' : 'rgba(30,29,78,0.92)', titleColor: '#FFFFFF', bodyColor: '#E1E3FF',
+            borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'transparent', borderWidth: isDark ? 1 : 0,
+            padding: 10, cornerRadius: 10, displayColors: false,
+            titleFont: { family: 'Outfit', weight: '600' }, bodyFont: { family: 'Outfit' },
+            callbacks: { label: (c) => fmt(c.parsed.y, 2) + ' ' + d.unit_label },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, border: { display: false },
+               ticks: { color: c.mute, font: { family: 'Outfit', size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
+          y: { beginAtZero: true, border: { display: false }, grid: { color: c.grid },
+               ticks: { color: c.mute, font: { family: 'Outfit', size: 11 }, maxTicksLimit: 5 } },
+        },
+      },
+    });
+  }
+
+  (() => {
+    const s = $('chartSkel');
+    for (let i = 0; i < 28; i++) {
+      const b = document.createElement('div');
+      b.className = 'sk w-1.5 rounded';
+      b.style.height = 25 + 55 * Math.abs(Math.sin(i * 0.7)) + '%';
+      s.appendChild(b);
+    }
+  })();
+
+  function setActive(sel, attr, val) {
+    document.querySelectorAll(sel).forEach((b) => {
+      const on = b.dataset[attr] === val;
+      b.setAttribute('aria-checked', on);
+      b.classList.toggle('bg-ink', on); b.classList.toggle('text-onink', on);
+      b.classList.toggle('text-ink/70', !on);
+    });
+  }
+  document.querySelectorAll('.hz').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.h === state.horizon) return;
+    const prevDays = DAYS[state.horizon];
+    state.horizon = b.dataset.h;
+    const bv = parseFloat($('budget').value);
+    if (!Number.isNaN(bv)) $('budget').value = Math.round((bv / prevDays) * DAYS[state.horizon]);
+    setActive('.hz', 'h', state.horizon);
+    updatePeriodLabels();
+    updateBadges();
+    $('periodLbl').textContent = PERIOD_TXT[state.horizon];
+    if (state.last) predict();
+  }));
+  document.querySelectorAll('.ct').forEach((b) => b.addEventListener('click', () => {
+    state.chartType = b.dataset.ct;
+    setActive('.ct', 'ct', state.chartType);
+    if (state.last) drawChart(state.last);
+  }));
+  $('form').addEventListener('submit', (e) => { e.preventDefault(); predict(); });
+
+  function applyTheme(dark, persist) {
+    const root = document.documentElement;
+    root.classList.toggle('dark', dark);
+    const btn = $('themeBtn');
+    btn.setAttribute('aria-pressed', String(dark));
+    btn.setAttribute('aria-label', dark ? 'Açık temaya geç' : 'Koyu temaya geç');
+    btn.title = dark ? 'Açık tema' : 'Koyu tema';
+    $('sunIc').classList.toggle('hidden', !dark);
+    $('moonIc').classList.toggle('hidden', dark);
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#070816' : '#F0F1FF');
+    if (persist) { try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {} }
+    if (state.last) drawChart(state.last);
+  }
+  $('themeBtn').addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark'), true));
+  applyTheme(document.documentElement.classList.contains('dark'), false);
+
+  function updateBadges() {
+    const n = (id) => parseFloat($(id).value);
+    const t1 = n('T1n'), tout = n('Toutn');
+    const prevs = ['p1', 'p2', 'p3'].map(n).filter((v) => !Number.isNaN(v));
+    $('bT1').textContent = Number.isNaN(t1) ? '—' : `${fmt(t1)} °C`;
+    $('bTout').textContent = Number.isNaN(tout) ? '—' : `${fmt(tout)} °C`;
+    $('bBase').textContent = prevs.length === 3 ? `${fmt(prevs.reduce((a, b) => a + b, 0) / 3, 2)} kWh` : '—';
+  }
+  $('form').addEventListener('input', updateBadges);
+  document.querySelectorAll('.hbadge').forEach((b) => b.addEventListener('click', () => {
+    const field = $(b.dataset.field), input = $(b.dataset.target);
+    field.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    input.focus({ preventScroll: true });
+    if (input.select) input.select();
+    field.classList.remove('flash'); void field.offsetWidth; field.classList.add('flash');
+    clearTimeout(field._flashT);
+    field._flashT = setTimeout(() => field.classList.remove('flash'), 1500);
+  }));
+
+  $('todayLbl').textContent = new Date().toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'long' });
+  $('periodLbl').textContent = PERIOD_TXT[state.horizon];
+  const todayWd = (new Date().getDay() + 6) % 7;
+  $('wd').value = String(todayWd);
+  setActive('.hz', 'h', state.horizon);
+  setActive('.ct', 'ct', state.chartType);
+  updatePeriodLabels();
+  setDefaults();
+
+  const g = $('gTicks');
+  for (let i = 0; i <= 20; i++) {
+    const a = Math.PI * (1 - i / 20);
+    const r1 = 97, r2o = i % 5 === 0 ? 105 : 101;
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', 110 + r1 * Math.cos(a)); l.setAttribute('y1', 115 - r1 * Math.sin(a));
+    l.setAttribute('x2', 110 + r2o * Math.cos(a)); l.setAttribute('y2', 115 - r2o * Math.sin(a));
+    l.style.stroke = i % 5 === 0 ? 'rgb(var(--ink))' : 'rgb(var(--line))'; l.setAttribute('stroke-width', i % 5 === 0 ? 1.6 : 1);
+    l.setAttribute('stroke-linecap', 'round');
+    g.appendChild(l);
+  }
+})();
+</script>
 </body>
 </html>
