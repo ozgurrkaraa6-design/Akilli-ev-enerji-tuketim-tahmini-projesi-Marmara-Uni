@@ -1,891 +1,721 @@
-<!DOCTYPE html><html lang="tr"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Akıllı Ev Enerji Paneli (Soft) — EnerjiTahmin</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Akıllı Ev Enerji Tahmini</title>
+  <meta name="description" content="Akıllı ev enerji tüketimi, fatura ve bütçe tahmini paneli." />
+  <meta name="theme-color" content="#F0F1FF" />
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (dark) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
+          fontFamily: { sans: ['Outfit', 'system-ui', 'sans-serif'] },
           colors: {
-            'primary': '#1B5E4A',
-            'on-primary': '#FFFFFF',
-            'primary-soft': '#E3F1EC',
-            'on-primary-soft': '#124234',
-            'secondary': '#B05418',
-            'on-secondary': '#FFFFFF',
-            'secondary-soft': '#FDF0E6',
-            'on-secondary-soft': '#8C4415',
-            'success': '#1F6F54',
-            'success-soft': '#E4F4ED',
-            'on-success-soft': '#114533',
-            'error': '#C43B3B',
-            'error-soft': '#FDECEC',
-            'on-error-soft': '#7D1E1E',
-            'surface': '#F4F7F6',
-            'surface-card': '#FFFFFF',
-            'surface-muted': '#EDF2F0',
-            'on-surface': '#1B2421',
-            'on-surface-muted': '#55635E',
-            'outline-soft': '#DCE5E0'
+            ink: 'rgb(var(--ink) / <alpha-value>)',
+            mute: 'rgb(var(--mute) / <alpha-value>)',
+            line: 'rgb(var(--line) / <alpha-value>)',
+            onink: 'rgb(var(--onink) / <alpha-value>)',
+            acc: 'rgb(var(--acc) / <alpha-value>)',
+            onacc: 'rgb(var(--onacc) / <alpha-value>)',
+            good: 'rgb(var(--good) / <alpha-value>)',
+            warn: '#E5484D',
+            volt: '#F5B841',
           },
-          borderRadius: {
-            'sm': '10px',
-            'DEFAULT': '14px',
-            'md': '18px',
-            'lg': '24px',
-            'full': '9999px'
-          },
-          spacing: {
-            'gutter-xs': '4px',
-            'gutter-sm': '8px',
-            'gutter-md': '16px',
-            'gutter-lg': '24px',
-            'gutter-xl': '32px'
-          },
-          fontFamily: {
-            'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
-            'body': ['"Plus Jakarta Sans"', 'sans-serif'],
-            'label': ['"Plus Jakarta Sans"', 'sans-serif'],
-            'mono': ['"Spline Sans Mono"', 'monospace']
-          },
-          fontSize: {
-            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
-            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
-            'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
-            'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
-            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
-            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
-            'mono-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
-            'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
-            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }]
-          }
-        }
-      }
+        },
+      },
     };
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
-    .material-symbols-outlined {
-      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
-      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    :root {
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      --base: 240 241 255; --ink: 27 28 66; --mute: 92 95 130; --line: 150 157 196;
+      --card: 255 255 255; --onink: 255 255 255;
+      --acc: 79 70 229; --onacc: 255 255 255; --good: 5 150 105;
+      --glass-bg: linear-gradient(135deg, rgba(255,255,255,0.58), rgba(255,255,255,0.30));
+      --glass-edge: rgba(255,255,255,0.72);
+      --glass-hi: rgba(255,255,255,0.85);
+      --glass-shadow: 0 18px 50px -26px rgba(55,55,140,0.38);
+      --m1: 196 181 253; --m2: 125 211 252; --m3: 253 186 204; --m4: 167 243 208; --blob: 0.85;
     }
-    input[type="range"] {
-      accent-color: #1B5E4A;
+    html.dark {
+      --base: 7 8 22; --ink: 234 236 255; --mute: 151 156 196; --line: 98 105 152;
+      --card: 30 32 78; --onink: 10 10 38;
+      --acc: 129 140 248; --onacc: 10 10 38; --good: 52 211 153;
+      --glass-bg: linear-gradient(135deg, rgba(70,76,160,0.30), rgba(18,20,58,0.34));
+      --glass-edge: rgba(255,255,255,0.13);
+      --glass-hi: rgba(255,255,255,0.16);
+      --glass-shadow: 0 22px 54px -26px rgba(0,0,0,0.85);
+      --m1: 99 102 241; --m2: 14 165 233; --m3: 168 85 247; --m4: 20 184 166; --blob: 0.40;
+      color-scheme: dark;
     }
+    html { background: rgb(var(--base)); scroll-padding-top: env(safe-area-inset-top, 0px); }
+    html, body { transition: background-color .3s ease, color .3s ease; }
+    body { margin: 0; padding: 0; font-family: 'Outfit', system-ui, sans-serif; background: rgb(var(--base)); color: rgb(var(--ink)); }
+    img { max-width: 100%; }
+    [hidden]:not([hidden=until-found i]) { display: none !important; }
+
+    .mesh { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: rgb(var(--base)); }
+    .mesh i { position: absolute; display: block; border-radius: 9999px; filter: blur(90px); opacity: var(--blob); transition: opacity .4s ease, background-color .4s ease; }
+    .mesh .b1 { width: 58vmax; height: 58vmax; left: -14vmax; top: -18vmax; background: rgb(var(--m1)); }
+    .mesh .b2 { width: 50vmax; height: 50vmax; right: -12vmax; top: -10vmax; background: rgb(var(--m2)); }
+    .mesh .b3 { width: 52vmax; height: 52vmax; left: -10vmax; bottom: -26vmax; background: rgb(var(--m3)); }
+    .mesh .b4 { width: 46vmax; height: 46vmax; right: -8vmax; bottom: -20vmax; background: rgb(var(--m4)); }
+    .mesh::after { content: ""; position: absolute; inset: 0;
+      background: radial-gradient(60% 50% at 50% 45%, rgb(var(--base) / 0.0) 0%, rgb(var(--base) / 0.25) 100%); }
+
+    .glass, .card, .hbadge, .pill { background: var(--glass-bg); border: 1px solid var(--glass-edge);
+      box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-shadow); transition: border-color .3s ease, background .3s ease; }
+    .card { border-radius: 24px; }
+    .glass { border-radius: 24px; }
+    .pill { border-radius: 9999px; }
+    .tile { background: rgb(var(--ink) / 0.05); border: 1px solid rgb(var(--ink) / 0.07); border-radius: 18px; }
+    .fld { background: rgb(var(--ink) / 0.06); border: 1px solid rgb(var(--ink) / 0.08); }
+    .g-track { stroke: rgb(var(--ink) / 0.10); }
+    .g-dot { stroke: rgb(var(--card)); }
+
+    #houseWrap svg { transition: filter .3s ease; filter: drop-shadow(0 24px 30px rgba(60,60,140,0.22)); }
+    html.dark #houseWrap svg { filter: brightness(0.8) saturate(1.1) drop-shadow(0 24px 34px rgba(0,0,0,0.5)); }
+
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    body.is-loading .sk {
+      color: transparent !important;
+      border-radius: 8px;
+      background: linear-gradient(90deg, rgb(var(--ink) / 0.07) 0%, rgb(var(--ink) / 0.16) 50%, rgb(var(--ink) / 0.07) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s ease-in-out infinite;
+    }
+    body.is-loading .sk * { visibility: hidden; }
+    .chart-skel { display: none; }
+    body.is-loading .chart-skel { display: flex; }
+    body.is-loading .chart-wrap canvas { opacity: 0.15; }
+    .chart-wrap canvas { transition: opacity .3s ease; }
+
+    .range { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; }
+    .range:focus-visible { outline: 2px solid rgb(var(--acc)); outline-offset: 4px; border-radius: 6px; }
+    .range::-webkit-slider-runnable-track {
+      height: 22px; border-radius: 6px;
+      background:
+        repeating-linear-gradient(90deg, rgb(var(--ink) / 0.22) 0 1px, transparent 1px 6px),
+        linear-gradient(90deg, rgb(var(--acc) / 0.22) 0%, rgb(var(--acc) / 0.22) var(--p, 50%), rgb(var(--ink) / 0.07) var(--p, 50%));
+    }
+    .range::-moz-range-track {
+      height: 22px; border-radius: 6px;
+      background:
+        repeating-linear-gradient(90deg, rgb(var(--ink) / 0.22) 0 1px, transparent 1px 6px),
+        linear-gradient(90deg, rgb(var(--acc) / 0.22) 0%, rgb(var(--acc) / 0.22) var(--p, 50%), rgb(var(--ink) / 0.07) var(--p, 50%));
+    }
+    .range::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 30px; margin-top: -4px; border-radius: 2px; background: rgb(var(--acc)); box-shadow: 0 0 0 4px rgb(var(--acc) / 0.18); }
+    .range::-moz-range-thumb { width: 4px; height: 30px; border: 0; border-radius: 2px; background: rgb(var(--acc)); box-shadow: 0 0 0 4px rgb(var(--acc) / 0.18); }
+
+    .num { -moz-appearance: textfield; appearance: textfield; }
+    .num::-webkit-outer-spin-button, .num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .hbadge { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+      padding: 10px 14px; border-radius: 16px; line-height: 1.25; cursor: pointer; color: rgb(var(--ink));
+      transition: transform .2s ease, border-color .2s ease, background .3s ease; }
+    .hbadge:hover { transform: translateY(-2px); border-color: rgb(var(--acc)); }
+    .hb-top { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 6px; font-size: 11px; }
+    .hb-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--mute)); }
+    .hb-val { font-size: 15px; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .hbadge:focus-visible { outline: 2px solid rgb(var(--acc)); outline-offset: 2px; }
+    .hb-dot { width: 8px; height: 8px; border-radius: 999px; background: #F5B841; box-shadow: 0 0 0 3px rgb(245 184 65 / 0.3); flex-shrink: 0; }
+    @keyframes field-flash { 0% { box-shadow: 0 0 0 0 rgb(var(--acc) / 0); background: rgb(var(--acc) / 0.16); } 100% { box-shadow: 0 0 0 0 rgb(var(--acc) / 0); background: transparent; } }
+    .field { border-radius: 12px; margin: -6px; padding: 6px; }
+    .field.flash { animation: field-flash 1.4s ease-out; outline: 2px solid rgb(var(--acc) / 0.55); outline-offset: 0; }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .rise { opacity: 0; animation: rise .7s cubic-bezier(.2,.7,.2,1) forwards; }
+    @media (prefers-reduced-motion: reduce) { .rise, body.is-loading .sk { animation: none; opacity: 1; } }
   </style>
 </head>
-<body class="bg-surface text-on-surface font-body min-h-[1024px] antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
-  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+<body>
 
-    <!-- Soft Floating Header -->
-    <header class="bg-surface-card border-b border-outline-soft sticky top-0 z-20">
-      <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-md flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
-        <div class="flex items-center gap-gutter-md">
-          <div class="w-11 h-11 rounded-md bg-primary-soft text-primary flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">eco</span>
-          </div>
-          <div class="flex flex-col">
-            <h1 class="font-headline text-headline-md text-on-surface text-balance">
-              Akıllı Ev Enerji Tahmin Paneli
-            </h1>
-            <p class="font-body text-body-sm text-on-surface-muted">
-              Marmara Üniversitesi • Kolay Günlük &amp; Aylık Fatura Öngörüsü
-            </p>
-          </div>
-        </div>
+<div class="mesh" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
 
-        <!-- Soft Pill Controls -->
-        <div class="flex flex-wrap items-center gap-gutter-sm">
-          <div class="flex items-center gap-1 bg-surface-muted rounded-full p-1" aria-label="Hazır Senaryolar">
-            <button type="button" data-preset="winter" class="preset-btn px-3 py-1.5 rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface transition-colors">
-              Kış Isıtma
-            </button>
-            <button type="button" data-preset="balanced" class="preset-btn px-3 py-1.5 rounded-full font-label text-label-sm bg-surface-card text-primary shadow-sm transition-colors">
-              Dengeli Gün
-            </button>
-            <button type="button" data-preset="eco" class="preset-btn px-3 py-1.5 rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface transition-colors">
-              Tasarruf Modu
-            </button>
-          </div>
+<main class="relative z-10 flex min-h-screen w-full flex-col text-ink antialiased lg:flex-row">
 
-          <div role="tablist" aria-label="Tahmin Periyodu" class="inline-flex p-1 rounded-full bg-surface-muted gap-1">
-            <button type="button" role="tab" id="tab-daily" data-horizon="daily" aria-selected="true" class="horizon-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-on-primary shadow-sm transition-colors">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">today</span>
-              <span class="font-label text-label-sm">Günlük</span>
-            </button>
-            <button type="button" role="tab" id="tab-weekly" data-horizon="weekly" aria-selected="false" class="horizon-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-on-surface-muted hover:text-on-surface transition-colors">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">date_range</span>
-              <span class="font-label text-label-sm">Haftalık</span>
-            </button>
-            <button type="button" role="tab" id="tab-monthly" data-horizon="monthly" aria-selected="false" class="horizon-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-on-surface-muted hover:text-on-surface transition-colors">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_month</span>
-              <span class="font-label text-label-sm">Aylık</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
-
-      <!-- Daily & Monthly Dual-Horizon Cards -->
-      <section aria-label="Günlük ve Aylık Öngörü Özeti" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
-        <div id="spotlight-daily" role="button" tabindex="0" class="bg-surface-card border-2 border-primary rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md cursor-pointer transition-colors h-full">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-gutter-sm">
-              <div class="w-9 h-9 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">today</span>
-              </div>
-              <span class="font-title text-title-md text-on-surface">Günlük Tahmin (24 Saat)</span>
-            </div>
-            <span id="badge-daily-status" class="font-label text-label-sm px-3 py-1 rounded-full bg-success-soft text-on-success-soft">
-              Aktif Görünüm
-            </span>
-          </div>
-          <div class="flex flex-wrap items-baseline justify-between gap-gutter-md">
-            <div class="flex items-baseline gap-2">
-              <span id="spot-daily-kwh" class="font-mono text-mono-lg text-on-surface tabular-nums">10.42 kWh</span>
-              <span id="spot-daily-delta" class="font-mono text-mono-sm text-primary tabular-nums">%-0.8</span>
-            </div>
-            <div class="flex items-baseline gap-2">
-              <span class="font-body text-body-sm text-on-surface-muted">Tahmini Fatura:</span>
-              <span id="spot-daily-bill" class="font-mono text-mono-md text-secondary tabular-nums">28.75 TL</span>
-            </div>
-          </div>
-        </div>
-
-        <div id="spotlight-monthly" role="button" tabindex="0" class="bg-surface-card border border-outline-soft hover:border-primary rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md cursor-pointer transition-colors h-full">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-gutter-sm">
-              <div class="w-9 h-9 rounded-full bg-secondary-soft text-secondary flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>
-              </div>
-              <span class="font-title text-title-md text-on-surface">Aylık Tahmin (30 Gün)</span>
-            </div>
-            <span id="badge-monthly-status" class="font-label text-label-sm px-3 py-1 rounded-full bg-surface-muted text-on-surface-muted">
-              İncele
-            </span>
-          </div>
-          <div class="flex flex-wrap items-baseline justify-between gap-gutter-md">
-            <div class="flex items-baseline gap-2">
-              <span id="spot-monthly-kwh" class="font-mono text-mono-lg text-on-surface tabular-nums">316.67 kWh</span>
-              <span id="spot-monthly-delta" class="font-mono text-mono-sm text-secondary tabular-nums">+%0.5</span>
-            </div>
-            <div class="flex items-baseline gap-2">
-              <span class="font-body text-body-sm text-on-surface-muted">Tahmini Fatura:</span>
-              <span id="spot-monthly-bill" class="font-mono text-mono-md text-secondary tabular-nums">877.35 TL</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 2-Tabbed Simulation Control Panel -->
-      <section aria-label="Simülasyon Ayarları" class="bg-surface-card border border-outline-soft rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div role="tablist" aria-label="Simülasyon Modu" class="inline-flex p-1 rounded-full bg-surface-muted gap-1">
-            <button type="button" role="tab" id="sim-tab-easy" aria-selected="true" aria-controls="panel-sim-easy" class="sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-on-primary shadow-sm transition-colors">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
-              <span class="font-label text-label-sm">Kolay Simülasyon Ayarları</span>
-            </button>
-            <button type="button" role="tab" id="sim-tab-table" aria-selected="false" aria-controls="panel-sim-table" class="sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-on-surface-muted hover:text-on-surface transition-colors">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">table_chart</span>
-              <span class="font-label text-label-sm">Ayarlar Tablosu</span>
-            </button>
-          </div>
-
-          <span id="thermal-delta-badge" class="font-mono text-mono-sm px-3 py-1 rounded-full bg-surface-muted text-on-surface-muted tabular-nums">
-            Isıl Fark (ΔT): 12.5 °C
-          </span>
-        </div>
-
-        <!-- Tab 1: Kolay Simülasyon Ayarları (Sliders) -->
-        <div id="panel-sim-easy" role="tabpanel" aria-labelledby="sim-tab-easy" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
-          <!-- Slider 1: Past Usage -->
-          <div class="flex flex-col gap-2 bg-surface-muted rounded-md p-gutter-md">
-            <div class="flex items-center justify-between gap-2">
-              <label for="slider-usage" id="label-slider-usage" class="font-label text-label-sm text-on-surface-muted">Geçmiş Tüketim</label>
-              <span id="val-slider-usage" class="font-mono text-mono-md text-primary tabular-nums">10.5 kWh</span>
-            </div>
-            <input id="slider-usage" type="range" min="2" max="500" step="0.5" value="10.5" class="w-full cursor-pointer">
-          </div>
-
-          <!-- Slider 2: Indoor Temp T1 -->
-          <div class="flex flex-col gap-2 bg-surface-muted rounded-md p-gutter-md">
-            <div class="flex items-center justify-between gap-2">
-              <label for="T1" class="font-label text-label-sm text-on-surface-muted">İç Sıcaklık (T1)</label>
-              <span id="val-t1" class="font-mono text-mono-md text-primary tabular-nums">21.5 °C</span>
-            </div>
-            <input id="T1" type="range" min="15" max="28" step="0.5" value="21.5" class="w-full cursor-pointer">
-          </div>
-
-          <!-- Slider 3: Outdoor Temp T_out -->
-          <div class="flex flex-col gap-2 bg-surface-muted rounded-md p-gutter-md">
-            <div class="flex items-center justify-between gap-2">
-              <label for="T_out" class="font-label text-label-sm text-on-surface-muted">Dış Sıcaklık</label>
-              <span id="val-tout" class="font-mono text-mono-md text-on-secondary-soft tabular-nums">9.0 °C</span>
-            </div>
-            <input id="T_out" type="range" min="-5" max="38" step="0.5" value="9.0" class="w-full cursor-pointer">
-          </div>
-
-          <!-- Slider 4: Budget Limit -->
-          <div class="flex flex-col gap-2 bg-surface-muted rounded-md p-gutter-md">
-            <div class="flex items-center justify-between gap-2">
-              <label for="budget_limit" id="label-budget" class="font-label text-label-sm text-on-surface-muted">Bütçe Hedefi</label>
-              <span id="val-budget" class="font-mono text-mono-md text-on-surface tabular-nums">35 TL</span>
-            </div>
-            <input id="budget_limit" type="range" min="10" max="1500" step="5" value="35" class="w-full cursor-pointer">
-          </div>
-        </div>
-
-        <!-- Tab 2: Ayarlar Tablosu (Editable Parameter Table) -->
-        <div id="panel-sim-table" role="tabpanel" aria-labelledby="sim-tab-table" class="hidden w-full overflow-x-auto border border-outline-soft rounded-md bg-surface-card">
-          <table class="w-full text-left border-collapse">
-            <thead class="bg-surface-muted border-b border-outline-soft">
-              <tr>
-                <th scope="col" class="px-4 py-2.5 font-label text-label-sm text-on-surface-muted">Parametre</th>
-                <th scope="col" class="px-4 py-2.5 font-label text-label-sm text-on-surface-muted">Birim / Açıklama</th>
-                <th scope="col" class="px-4 py-2.5 text-right font-label text-label-sm text-on-surface-muted">Değer Girişi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-outline-soft">
-              <tr class="hover:bg-surface-muted transition-colors">
-                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface" id="label-prev-1">Dün Harcanan Enerji</td>
-                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">En son dönem tüketimi (kWh)</td>
-                <td class="px-4 py-2 text-right">
-                  <input type="number" id="prev_1_kwh" value="10.5" min="0.1" step="0.1" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
-                </td>
-              </tr>
-              <tr class="hover:bg-surface-muted transition-colors">
-                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface" id="label-prev-2">2 Gün Önceki Enerji</td>
-                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">İki dönem önceki tüketim (kWh)</td>
-                <td class="px-4 py-2 text-right">
-                  <input type="number" id="prev_2_kwh" value="9.8" min="0.1" step="0.1" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
-                </td>
-              </tr>
-              <tr class="hover:bg-surface-muted transition-colors">
-                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface" id="label-prev-3">3 Gün Önceki Enerji</td>
-                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Üç dönem önceki tüketim (kWh)</td>
-                <td class="px-4 py-2 text-right">
-                  <input type="number" id="prev_3_kwh" value="10.2" min="0.1" step="0.1" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
-                </td>
-              </tr>
-              <tr class="hover:bg-surface-muted transition-colors">
-                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface">Tahmin Başlangıç Günü</td>
-                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Hafta içi / sonu yük katsayısı</td>
-                <td class="px-4 py-2 text-right">
-                  <select id="start_weekday" class="w-36 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface font-body text-body-md">
-                    <option value="0">Pazartesi</option>
-                    <option value="1">Salı</option>
-                    <option value="2">Çarşamba</option>
-                    <option value="3">Perşembe</option>
-                    <option value="4">Cuma</option>
-                    <option value="5">Cumartesi</option>
-                    <option value="6">Pazar</option>
-                  </select>
-                </td>
-              </tr>
-              <tr class="hover:bg-surface-muted transition-colors">
-                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface">İç Sıcaklık (T1)</td>
-                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Hedef oda sıcaklığı (°C)</td>
-                <td class="px-4 py-2 text-right">
-                  <input type="number" id="table_T1" value="21.5" step="0.5" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
-                </td>
-              </tr>
-              <tr class="hover:bg-surface-muted transition-colors">
-                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface">Dış Sıcaklık (T_out)</td>
-                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Ortam dış sıcaklığı (°C)</td>
-                <td class="px-4 py-2 text-right">
-                  <input type="number" id="table_T_out" value="9.0" step="0.5" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
-                </td>
-              </tr>
-              <tr class="hover:bg-surface-muted transition-colors">
-                <td class="px-4 py-2.5 font-label text-label-sm text-on-surface">Fatura Bütçe Hedefi</td>
-                <td class="px-4 py-2.5 font-body text-body-sm text-on-surface-muted">Üst fatura sınırı (TL)</td>
-                <td class="px-4 py-2 text-right">
-                  <input type="number" id="table_budget_limit" value="35" min="1" step="1" class="w-32 px-3 py-1.5 rounded-sm border border-outline-soft bg-surface-card text-on-surface text-right font-mono text-mono-md tabular-nums">
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Soft Budget Status Pill Banner -->
-      <div id="budget-alert" role="status" class="rounded-lg p-gutter-md flex items-center gap-gutter-sm bg-success-soft text-on-success-soft">
-        <span id="budget-alert-icon" class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">check_circle</span>
-        <div id="budget-alert-body" class="font-body text-body-md text-pretty">
-          Bütçe analizi hazırlanıyor...
-        </div>
-      </div>
-
-      <!-- Soft KPI Cards -->
-      <section aria-label="Temel Tahmin Metrikleri" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
-        <article class="bg-surface-card border border-outline-soft rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm h-full">
-          <header class="flex items-center justify-between gap-2">
-            <h3 id="res-period-title" class="font-label text-label-sm text-on-surface-muted">Sonraki Gün Tahmini</h3>
-            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">electric_meter</span>
-          </header>
-          <div class="flex flex-col gap-1">
-            <p id="res-kwh" class="font-mono text-mono-lg text-on-surface tabular-nums">10.42 kWh</p>
-            <p id="res-change" class="font-body text-body-sm text-on-surface-muted tabular-nums text-balance">Önceki döneme göre %-0.8</p>
-          </div>
-        </article>
-
-        <article class="bg-surface-card border border-outline-soft rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm h-full">
-          <header class="flex items-center justify-between gap-2">
-            <h3 class="font-label text-label-sm text-on-surface-muted">Tahmini Fatura (KDV Dahil)</h3>
-            <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">receipt_long</span>
-          </header>
-          <div class="flex flex-col gap-2">
-            <p id="res-cost" class="font-mono text-mono-lg text-secondary tabular-nums">28.75 TL</p>
-            <div class="w-full h-2.5 rounded-full bg-surface-muted overflow-hidden flex">
-              <div id="tier1-bar" class="h-full bg-primary rounded-full" style="width: 76%;"></div>
-              <div id="tier2-bar" class="h-full bg-secondary rounded-full" style="width: 24%;"></div>
-            </div>
-            <p id="res-tiers" class="font-body text-body-sm text-on-surface-muted tabular-nums">1. Kademe: 8.0 kWh | 2. Kademe: 2.4 kWh</p>
-          </div>
-        </article>
-
-        <article class="bg-surface-card border border-outline-soft rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-sm h-full">
-          <header class="flex items-center justify-between gap-2">
-            <h3 class="font-label text-label-sm text-on-surface-muted">Karbon Ayak İzi &amp; Zirve</h3>
-            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">spa</span>
-          </header>
-          <div class="flex flex-col gap-1">
-            <p id="res-co2" class="font-mono text-mono-lg text-primary tabular-nums">4.48 kg CO₂</p>
-            <p id="res-peak" class="font-body text-body-sm text-on-surface-muted tabular-nums">Zirve: 19:00–20:00 (0.79 kWh)</p>
-          </div>
-        </article>
-      </section>
-
-      <!-- Smooth Area/Bar Chart + Breakdown Table -->
-      <section aria-label="Grafik ve Detaylı Döküm" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-        <div class="lg:col-span-7 bg-surface-card border border-outline-soft rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <div class="flex flex-col">
-              <h2 id="chart-title" class="font-headline text-headline-md text-on-surface">
-                24 Saatlik Tüketim Eğrisi
-              </h2>
-              <p class="font-body text-body-sm text-on-surface-muted">
-                Noktaların veya çubukların üzerine gelerek saatlik/günlük yükü görün.
-              </p>
-            </div>
-            <div class="flex items-center gap-gutter-md font-label text-label-sm">
-              <span class="inline-flex items-center gap-1.5 text-on-surface-muted">
-                <span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span> Normal
-              </span>
-              <span class="inline-flex items-center gap-1.5 text-on-surface-muted">
-                <span class="w-2.5 h-2.5 rounded-full bg-secondary inline-block"></span> Zirve
-              </span>
-            </div>
-          </div>
-
-          <div class="relative w-full">
-            <svg id="energy-svg" viewBox="0 0 720 300" class="w-full h-auto overflow-visible" role="img" aria-label="Enerji tüketim tahmin grafiği"></svg>
-            <div id="chart-tooltip" class="hidden pointer-events-none absolute z-10 px-3 py-1.5 rounded-full bg-on-surface text-surface-card font-mono text-mono-sm shadow-sm"></div>
-          </div>
-        </div>
-
-        <div class="lg:col-span-5 bg-surface-card border border-outline-soft rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="font-headline text-headline-md text-on-surface">Tüketim Dökümü</h2>
-            <span id="table-count-badge" class="font-mono text-mono-sm px-3 py-1 rounded-full bg-surface-muted text-on-surface-muted tabular-nums">
-              24 Dilim
-            </span>
-          </div>
-
-          <div class="w-full max-h-[330px] overflow-y-auto border border-outline-soft rounded-md bg-surface-card">
-            <table id="breakdown-table" class="w-full text-left border-collapse">
-              <thead class="bg-surface-muted border-b border-outline-soft sticky top-0 z-10">
-                <tr>
-                  <th scope="col" class="px-3 py-2.5 text-on-surface-muted font-label text-label-sm">Dilim</th>
-                  <th scope="col" class="px-3 py-2.5 text-right text-on-surface-muted font-label text-label-sm">Tüketim</th>
-                  <th scope="col" class="px-3 py-2.5 text-right text-on-surface-muted font-label text-label-sm">Maliyet</th>
-                </tr>
-              </thead>
-              <tbody id="breakdown-tbody" class="divide-y divide-outline-soft"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-    </main>
+  <!-- Status dot + theme (top right) -->
+  <div class="absolute right-4 top-4 z-30 flex items-center gap-2 md:right-6 md:top-6 lg:right-7 lg:top-7">
+    <div id="statusPill" class="pill flex h-9 w-9 items-center justify-center backdrop-blur-xl" title="Hazır">
+      <span id="apiDot" class="h-2.5 w-2.5 shrink-0 rounded-full bg-mute transition-colors"></span>
+    </div>
+    <button id="themeBtn" type="button" aria-pressed="false" aria-label="Koyu temaya geç" class="pill flex h-9 w-9 shrink-0 items-center justify-center text-ink backdrop-blur-xl transition hover:border-acc focus-visible:outline focus-visible:outline-2 focus-visible:outline-acc">
+      <svg id="moonIc" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg id="sunIc" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
   </div>
 
-  <script>
-    (function () {
-      const WEEKDAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
-      const WEEKDAYS_SHORT = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-      const TIER1_RATE = 2.48;
-      const TIER2_RATE = 3.68;
-      const DAILY_TIER1_LIMIT = 8.0;
-      const CO2_PER_KWH = 0.43;
+  <!-- LEFT PANEL -->
+  <section aria-label="Akıllı ev görünümü" class="relative flex w-full flex-col overflow-hidden lg:sticky lg:top-0 lg:h-screen lg:w-[38%] lg:overflow-y-auto">
 
-      let selectedHorizon = "daily";
+    <!-- House illustration + input badges -->
+    <div class="relative z-0 order-1 mt-16 flex w-full flex-1 flex-col items-center justify-center px-6 md:px-8 lg:order-2 lg:mt-0 lg:min-h-0 lg:py-4 2xl:px-10">
+      <div id="houseWrap" class="flex w-full flex-col gap-3" style="max-width: min(100%, max(54vh, 340px));">
+        <svg viewBox="0 0 600 500" class="w-full" role="img" aria-label="İzometrik ev illüstrasyonu">
+          <defs>
+            <linearGradient id="wallL" x1="0" x2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6E9FF"/></linearGradient>
+            <linearGradient id="wallR" x1="0" x2="1"><stop offset="0" stop-color="#CDD1F8"/><stop offset="1" stop-color="#AEB5EE"/></linearGradient>
+            <linearGradient id="roofF" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4E54A8"/><stop offset="1" stop-color="#363B84"/></linearGradient>
+            <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF7C2"/><stop offset="1" stop-color="#F7E27A"/></linearGradient>
+            <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B4D86"/><stop offset="1" stop-color="#1B2F55"/></linearGradient>
+          </defs>
+          <polygon points="60,350 300,470 540,350 300,230" fill="#FFFFFF" opacity="0.30"/>
+          <polygon points="110,350 300,445 490,350 300,255" fill="#FFFFFF" opacity="0.32"/>
+          <ellipse cx="300" cy="400" rx="170" ry="28" fill="#1B1C42" opacity="0.10"/>
+          <polygon points="236,393 260,405 205,432 181,420" fill="#FFFFFF" opacity="0.55"/>
+          <polygon points="170,240 230,200 370,130 310,170" fill="#272B67"/>
+          <polygon points="170,360 290,420 290,300 170,240" fill="url(#wallL)"/>
+          <polygon points="290,420 430,350 430,230 290,300" fill="url(#wallR)"/>
+          <polygon points="170,240 290,300 230,200" fill="#F7F8FF"/>
+          <polygon points="290,300 430,230 370,130 230,200" fill="url(#roofF)"/>
+          <line x1="230" y1="200" x2="370" y2="130" stroke="#7B82D0" stroke-width="2"/>
+          <polygon points="299,269.5 397,220.5 364,165.5 266,214.5" fill="url(#panel)" stroke="#8FB0E6" stroke-width="1"/>
+          <line x1="348" y1="245" x2="315" y2="190" stroke="#8FB0E6" stroke-width="0.8" opacity="0.7"/>
+          <line x1="282.5" y1="242" x2="380.5" y2="193" stroke="#8FB0E6" stroke-width="0.8" opacity="0.7"/>
+          <polygon points="311,369.5 346,352 346,307 311,324.5" fill="url(#glow)" stroke="#9AA1DA" stroke-width="2"/>
+          <polygon points="367,341.5 402,324 402,279 367,296.5" fill="url(#glow)" stroke="#9AA1DA" stroke-width="2"/>
+          <polygon points="218,262 242,274 242,254 218,242" fill="url(#glow)" stroke="#B6BCEA" stroke-width="2"/>
+          <polygon points="188,324 215.6,337.8 215.6,297.8 188,284" fill="#CFD6FA" stroke="#B6BCEA" stroke-width="2"/>
+          <polygon points="236,393 260,405 260,335 236,323" fill="#363B84"/>
+          <circle cx="255" cy="372" r="1.8" fill="#F5B841"/>
+          <polygon points="296,402 312,394 312,370 296,378" fill="#F1F2FF" stroke="#7B82D0" stroke-width="1.2"/>
+          <line x1="299" y1="388" x2="309" y2="383" stroke="#7B82D0" stroke-width="1"/>
+          <ellipse cx="490" cy="407" rx="16" ry="4" fill="#1B1C42" opacity="0.14"/>
+          <line x1="490" y1="405" x2="490" y2="370" stroke="#6F7BC4" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="490" cy="352" rx="20" ry="26" fill="#8FD6C0"/>
+          <ellipse cx="484" cy="344" rx="9" ry="12" fill="#B4EBDA" opacity="0.8"/>
+          <ellipse cx="150" cy="378" rx="18" ry="12" fill="#8FD6C0"/>
+          <ellipse cx="452" cy="372" rx="14" ry="10" fill="#8FD6C0"/>
+        </svg>
 
-      const horizonMeta = {
-        daily: { label1: "Dün (kWh)", label2: "2 Gün Önce (kWh)", label3: "3 Gün Önce (kWh)", sliderMax: 40, sliderStep: 0.5, budgetMax: 150, budgetStep: 1, val: 10.5, v2: 9.8, v3: 10.2, budget: 35 },
-        weekly: { label1: "Geçen Hafta (kWh)", label2: "2 Hafta Önce (kWh)", label3: "3 Hafta Önce (kWh)", sliderMax: 250, sliderStep: 1, budgetMax: 900, budgetStep: 5, val: 72.0, v2: 68.5, v3: 70.0, budget: 220 },
-        monthly: { label1: "Geçen Ay (kWh)", label2: "2 Ay Önce (kWh)", label3: "3 Ay Önce (kWh)", sliderMax: 900, sliderStep: 5, budgetMax: 3000, budgetStep: 10, val: 290.0, v2: 275.0, v3: 282.0, budget: 850 }
-      };
+        <div class="grid w-full grid-cols-3 gap-3" role="group" aria-label="Girilen değerler">
+          <button type="button" class="hbadge backdrop-blur-xl" data-target="T1n" data-field="fT1" aria-label="İç ortam sıcaklığını düzenle">
+            <span class="hb-top"><span class="hb-dot" aria-hidden="true"></span><span class="hb-lbl">İç Ortam</span></span>
+            <span class="hb-val"><span id="bT1">—</span></span>
+          </button>
+          <button type="button" class="hbadge backdrop-blur-xl" data-target="Toutn" data-field="fTout" aria-label="Dış ortam sıcaklığını düzenle">
+            <span class="hb-top"><span class="hb-dot" aria-hidden="true"></span><span class="hb-lbl">Dış Ortam</span></span>
+            <span class="hb-val"><span id="bTout">—</span></span>
+          </button>
+          <button type="button" class="hbadge backdrop-blur-xl" data-target="p1" data-field="fPrev" aria-label="Geçmiş 3 gün tüketimini düzenle">
+            <span class="hb-top"><span class="hb-dot" aria-hidden="true"></span><span class="hb-lbl">3 Günlük Baz</span></span>
+            <span class="hb-val"><span id="bBase">—</span></span>
+          </button>
+        </div>
+      </div>
+    </div>
 
-      const scenarioPresets = {
-        winter: { T1: 23.0, T_out: 3.0, daily: [13.4, 12.8, 13.1, 40], weekly: [91.0, 88.0, 89.5, 275], monthly: [375.0, 360.0, 368.0, 1050] },
-        balanced: { T1: 21.5, T_out: 9.0, daily: [10.5, 9.8, 10.2, 35], weekly: [72.0, 68.5, 70.0, 220], monthly: [290.0, 275.0, 282.0, 850] },
-        eco: { T1: 19.5, T_out: 14.0, daily: [7.6, 7.4, 7.8, 28], weekly: [53.0, 51.5, 52.0, 175], monthly: [218.0, 210.0, 215.0, 650] }
-      };
+    <!-- Glass comfort & cost summary card -->
+    <div class="relative z-10 order-2 px-6 pt-6 md:px-8 lg:order-1 lg:pt-8 2xl:px-10">
+      <div class="glass rise w-full p-5 text-ink backdrop-blur-xl lg:max-w-xs" style="animation-delay:.15s">
+        <h2 class="text-sm font-medium">Konfor &amp; Maliyet Özeti</h2>
+        <dl class="mt-4 flex flex-col gap-3 text-xs">
+          <div class="flex items-center justify-between gap-3"><dt class="text-mute">İklimlendirme</dt><dd id="hvacStatus" class="sk text-right font-medium">—</dd></div>
+          <div class="flex items-center justify-between gap-3"><dt class="text-mute">Tüketim Eğilimi</dt><dd id="trendStatus" class="sk text-right font-medium">—</dd></div>
+          <div class="flex items-center justify-between gap-3"><dt class="text-mute">Birim Maliyet</dt><dd id="unitCost" class="sk text-right font-medium">—</dd></div>
+        </dl>
+      </div>
+    </div>
 
-      function calculateBill(totalKwh, numDays) {
-        const tier1Cap = DAILY_TIER1_LIMIT * numDays;
-        const lowKwh = Math.min(totalKwh, tier1Cap);
-        const highKwh = Math.max(0, totalKwh - tier1Cap);
-        return {
-          lowKwh: Number(lowKwh.toFixed(1)),
-          highKwh: Number(highKwh.toFixed(1)),
-          totalBill: Number((lowKwh * TIER1_RATE + highKwh * TIER2_RATE).toFixed(2))
-        };
+    <!-- Title + period -->
+    <div class="relative z-10 order-3 flex flex-col gap-5 px-6 pb-8 pt-8 md:px-8 lg:mt-auto lg:pb-10 lg:pt-4 2xl:px-10">
+      <div class="pill inline-flex w-fit p-1 backdrop-blur-xl" role="radiogroup" aria-label="Tahmin periyodu">
+        <button type="button" role="radio" data-h="daily" class="hz rounded-full px-4 py-1.5 text-sm font-medium transition">Günlük</button>
+        <button type="button" role="radio" data-h="weekly" class="hz rounded-full px-4 py-1.5 text-sm font-medium transition">Haftalık</button>
+        <button type="button" role="radio" data-h="monthly" class="hz rounded-full px-4 py-1.5 text-sm font-medium transition">Aylık</button>
+      </div>
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <h1 class="rise min-w-0 text-balance text-4xl font-semibold leading-[1.05] tracking-tight text-ink md:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl" style="animation-delay:.05s">Akıllı Ev<br/>Enerji Tahmini</h1>
+        <p class="shrink-0 pb-1 text-right text-xs text-ink/60"><span id="todayLbl" class="block font-medium text-ink/80"></span><span id="periodLbl"></span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT PANEL -->
+  <section aria-label="Tahmin sonuçları" class="flex w-full min-w-0 flex-col gap-5 p-4 md:gap-6 md:p-6 lg:min-h-screen lg:w-[62%] lg:p-7 2xl:gap-6 2xl:p-9">
+    <header class="hidden h-9 items-center lg:flex lg:pr-28">
+      <h2 class="truncate text-sm font-medium text-mute">Tahmin Paneli</h2>
+    </header>
+    <div class="grid flex-1 grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-12">
+
+      <!-- Column A -->
+      <div class="contents xl:col-span-7 xl:flex xl:flex-col xl:gap-6">
+        <article class="card rise min-w-0 p-5 backdrop-blur-xl md:col-span-2 md:p-6 2xl:p-7" style="animation-delay:.1s">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-medium text-mute">Tüketim Projeksiyonu</h2>
+              <p class="mt-1 text-xs text-mute">Birim: <span id="unitLbl" class="sk font-medium text-ink">—</span></p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-right">
+                <p class="text-[11px] uppercase tracking-wider text-mute">Pik Tüketim</p>
+                <p class="sk mt-0.5 text-sm font-semibold"><span id="peakVal">—</span> <span class="font-normal text-mute">· <span id="peakLbl">—</span></span></p>
+              </div>
+              <div class="fld flex rounded-full p-1" role="radiogroup" aria-label="Grafik türü">
+                <button type="button" role="radio" data-ct="bar" class="ct rounded-full px-3 py-1 text-xs font-medium">Sütun</button>
+                <button type="button" role="radio" data-ct="line" class="ct rounded-full px-3 py-1 text-xs font-medium">Çizgi</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-wrap relative mt-4 h-56 md:h-64 xl:h-72 2xl:h-[21rem]">
+            <canvas id="chart" aria-label="Tüketim projeksiyon grafiği" role="img"></canvas>
+            <div class="chart-skel absolute inset-0 items-end justify-between gap-1 px-2 pb-6" aria-hidden="true" id="chartSkel"></div>
+          </div>
+          <div class="mt-2 flex items-center gap-5 text-xs text-mute">
+            <span class="flex items-center gap-2"><span class="h-0.5 w-4 rounded bg-acc"></span>Ortalama üstü</span>
+            <span class="flex items-center gap-2"><span class="h-0.5 w-4 rounded bg-line"></span>Normal</span>
+          </div>
+        </article>
+
+        <div class="contents xl:grid xl:grid-cols-2 xl:gap-6">
+          <article class="card rise flex min-w-0 flex-col justify-between p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.18s">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-medium text-mute">Toplam Tüketim</h2>
+              <span id="changeBadge" class="sk fld rounded-full px-2 py-0.5 text-xs font-semibold">—</span>
+            </div>
+            <p class="sk mt-6 break-words text-4xl font-light tracking-tight xl:text-5xl 2xl:text-6xl"><span id="totalKwh">—</span><span class="ml-1 text-lg font-normal text-mute">kWh</span></p>
+            <p class="mt-3 text-xs text-mute">Geçmiş 3 gün ortalamasına göre değişim</p>
+          </article>
+
+          <article class="card rise flex min-w-0 flex-col justify-between p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.24s">
+            <h2 class="text-sm font-medium text-mute">Tahmini Fatura</h2>
+            <p class="sk mt-6 break-words text-4xl font-light tracking-tight xl:text-5xl 2xl:text-6xl"><span id="totalBill">—</span><span class="ml-1 text-lg font-normal text-mute">₺</span></p>
+            <p class="mt-3 text-xs text-mute">Günlük ortalama <span id="dailyAvg" class="sk font-semibold text-ink">—</span> kWh</p>
+          </article>
+        </div>
+
+        <article class="card rise grid min-w-0 grid-cols-1 gap-4 p-4 backdrop-blur-xl sm:grid-cols-3 md:col-span-2 max-xl:order-last xl:flex-1 2xl:p-5" style="animation-delay:.42s">
+          <div class="tile flex flex-col justify-center p-4">
+            <p class="text-xs text-mute">EPDK 1. Kademe</p>
+            <p class="sk mt-2 text-2xl font-light"><span id="lowKwh">—</span> <span class="text-sm text-mute">kWh</span></p>
+            <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10"><div id="lowBar" class="h-full w-0 rounded-full bg-ink transition-all duration-700"></div></div>
+          </div>
+          <div class="tile flex flex-col justify-center p-4">
+            <p class="text-xs text-mute">EPDK 2. Kademe</p>
+            <p class="sk mt-2 text-2xl font-light"><span id="highKwh">—</span> <span class="text-sm text-mute">kWh</span></p>
+            <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10"><div id="highBar" class="h-full w-0 rounded-full bg-acc transition-all duration-700"></div></div>
+          </div>
+          <div class="tile flex flex-col justify-center p-4">
+            <p class="text-xs text-mute">Karbon Ayak İzi</p>
+            <p class="sk mt-2 text-2xl font-light"><span id="co2">—</span> <span class="text-sm text-mute">kg CO₂</span></p>
+            <p class="mt-2 text-[11px] text-mute">≈ <span id="co2km" class="font-medium text-ink">—</span> km otomobil yolculuğu</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- Column B -->
+      <div class="contents xl:col-span-5 xl:flex xl:flex-col xl:gap-6">
+        <article class="card rise flex min-w-0 flex-col p-5 backdrop-blur-xl md:p-6 2xl:p-7" style="animation-delay:.3s">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-medium text-mute">Bütçe Kullanımı</h2>
+            <span id="budgetFlag" class="sk rounded-md px-2 py-0.5 text-[11px] font-semibold">—</span>
+          </div>
+          <div class="relative mx-auto mt-2 w-full max-w-[260px] xl:max-w-[300px] 2xl:max-w-[320px]">
+            <svg viewBox="0 0 220 130" class="w-full" aria-hidden="true">
+              <g id="gTicks"></g>
+              <path class="g-track" d="M 25 115 A 85 85 0 0 1 195 115" fill="none" stroke-width="4" stroke-linecap="round"/>
+              <path id="gArc" d="M 25 115 A 85 85 0 0 1 195 115" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 999" style="stroke: rgb(var(--acc)); transition: stroke-dasharray .8s cubic-bezier(.2,.7,.2,1)"/>
+              <circle id="gDot" class="g-dot" cx="25" cy="115" r="5" stroke-width="2" style="fill: rgb(var(--acc)); transition: cx .8s, cy .8s"/>
+            </svg>
+            <div class="absolute inset-x-0 bottom-1 flex flex-col items-center">
+              <span class="text-[11px] text-mute">Kullanım</span>
+              <span id="gPct" class="sk text-4xl font-light tracking-tight">—</span>
+              <span class="text-[11px] text-mute">Limit <span id="budgetLimitOut" class="font-medium text-ink">—</span> ₺</span>
+            </div>
+          </div>
+          <dl class="mt-5 grid grid-cols-3 gap-2 border-t border-ink/10 pt-4 text-center">
+            <div><dt class="text-[11px] text-mute">Hedef Maks.</dt><dd class="sk mt-1 text-sm font-semibold"><span id="targetMax">—</span> kWh</dd></div>
+            <div><dt class="text-[11px] text-mute">Azaltılacak</dt><dd class="sk mt-1 text-sm font-semibold"><span id="toReduce">—</span> kWh</dd></div>
+            <div><dt class="text-[11px] text-mute">Günlük Azalt.</dt><dd class="sk mt-1 text-sm font-semibold"><span id="dailyReduce">—</span> kWh</dd></div>
+          </dl>
+        </article>
+
+        <article class="card rise min-w-0 p-5 backdrop-blur-xl md:p-6 xl:flex xl:flex-1 xl:flex-col 2xl:p-7" style="animation-delay:.36s">
+          <h2 class="text-sm font-medium text-mute">Parametreler</h2>
+          <form id="form" class="mt-4 flex flex-col gap-4 xl:flex-1 xl:justify-between" novalidate>
+            <div id="fT1" class="field">
+              <div class="flex items-center justify-between">
+                <label for="T1r" class="text-xs text-mute">İç Ortam Sıcaklığı</label>
+                <div class="flex items-center gap-1">
+                  <input id="T1n" type="number" step="0.5" min="10" max="30" aria-label="İç ortam sıcaklığı değeri" class="num fld w-14 rounded-md px-2 py-1 text-right text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" />
+                  <span class="text-xs text-mute">°C</span>
+                </div>
+              </div>
+              <input id="T1r" type="range" min="10" max="30" step="0.5" class="range mt-2" />
+            </div>
+            <div id="fTout" class="field">
+              <div class="flex items-center justify-between">
+                <label for="Toutr" class="text-xs text-mute">Dış Ortam Sıcaklığı</label>
+                <div class="flex items-center gap-1">
+                  <input id="Toutn" type="number" step="0.5" min="-20" max="40" aria-label="Dış ortam sıcaklığı değeri" class="num fld w-14 rounded-md px-2 py-1 text-right text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" />
+                  <span class="text-xs text-mute">°C</span>
+                </div>
+              </div>
+              <input id="Toutr" type="range" min="-20" max="40" step="0.5" class="range mt-2" />
+            </div>
+
+            <fieldset id="fPrev" class="field grid grid-cols-3 gap-2">
+              <legend class="mb-2 text-xs text-mute">Geçmiş 3 Gün (kWh)</legend>
+              <label class="flex flex-col gap-1 text-[11px] text-mute">Dün<input id="p1" type="number" step="0.1" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" /></label>
+              <label class="flex flex-col gap-1 text-[11px] text-mute">2 gün önce<input id="p2" type="number" step="0.1" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" /></label>
+              <label class="flex flex-col gap-1 text-[11px] text-mute">3 gün önce<input id="p3" type="number" step="0.1" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" /></label>
+            </fieldset>
+
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex flex-col gap-1 text-[11px] text-mute">Başlangıç Günü
+                <select id="wd" class="fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc">
+                  <option value="0">Pazartesi</option><option value="1">Salı</option><option value="2">Çarşamba</option><option value="3">Perşembe</option><option value="4">Cuma</option><option value="5">Cumartesi</option><option value="6">Pazar</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1 text-[11px] text-mute">Bütçe Limiti (₺)
+                <input id="budget" type="number" step="10" min="0" class="num fld rounded-md px-2 py-1.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-acc" />
+              </label>
+            </div>
+
+            <button id="submitBtn" type="submit" class="mt-1 flex items-center justify-center gap-2 rounded-xl bg-acc py-3 text-sm font-semibold text-onacc transition hover:brightness-110 active:scale-[.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc disabled:opacity-70">
+              <span id="submitTxt">Tahmini Hesapla</span>
+            </button>
+            <p id="formErr" class="hidden text-xs text-warn" role="alert"></p>
+          </form>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n, d = 1) => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const DAYS = { daily: 1, weekly: 7, monthly: 30 };
+  const PERIOD_TXT = { daily: 'Önümüzdeki 24 saat', weekly: 'Önümüzdeki 7 gün', monthly: 'Önümüzdeki 30 gün' };
+  const WD = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const state = { horizon: 'weekly', chartType: 'bar', last: null };
+
+  function setRangeFill(r) {
+    const p = ((r.value - r.min) / (r.max - r.min)) * 100;
+    r.style.setProperty('--p', p + '%');
+  }
+  function bindPair(rangeId, numId) {
+    const r = $(rangeId), n = $(numId);
+    r.addEventListener('input', () => { n.value = r.value; setRangeFill(r); updateBadges(); });
+    n.addEventListener('input', () => {
+      const v = parseFloat(n.value);
+      if (!Number.isNaN(v)) { r.value = Math.min(Math.max(v, r.min), r.max); setRangeFill(r); }
+    });
+    r.addEventListener('change', () => predict());
+  }
+  bindPair('T1r', 'T1n');
+  bindPair('Toutr', 'Toutn');
+
+  function setTemp(id, v) { $(id + 'r').value = v; $(id + 'n').value = v; setRangeFill($(id + 'r')); }
+
+  function setDefaults() {
+    $('p1').value = 11.2; $('p2').value = 10.8; $('p3').value = 11.5;
+    setTemp('T1', 21); setTemp('Tout', 14);
+    $('budget').value = Math.round(32 * DAYS[state.horizon]);
+  }
+
+  function readPayload() {
+    const num = (id) => parseFloat($(id).value);
+    const p = {
+      horizon: state.horizon,
+      prev_1_kwh: num('p1'), prev_2_kwh: num('p2'), prev_3_kwh: num('p3'),
+      T1: num('T1n'), T_out: num('Toutn'),
+      start_weekday: parseInt($('wd').value, 10),
+      budget_limit: num('budget'),
+    };
+    const bad = Object.entries(p).filter(([k, v]) => k !== 'horizon' && (typeof v !== 'number' || Number.isNaN(v)));
+    if (bad.length) throw new Error('Lütfen tüm alanları geçerli sayılarla doldurun.');
+    if (p.prev_1_kwh < 0 || p.prev_2_kwh < 0 || p.prev_3_kwh < 0 || p.budget_limit < 0) throw new Error('Tüketim ve bütçe değerleri negatif olamaz.');
+    return p;
+  }
+
+  const TARIFF = { lowPrice: 2.59, highPrice: 3.89, lowLimitPerDay: 5000 / 365, co2: 0.442 };
+  const HOURLY = [0.55,0.45,0.4,0.38,0.4,0.55,0.9,1.35,1.25,0.95,0.85,0.85,0.95,0.9,0.85,0.9,1.05,1.4,1.75,1.85,1.7,1.45,1.1,0.8];
+  const r2 = (n) => Math.round(n * 100) / 100;
+
+  function localPredict(p) {
+    const days = DAYS[p.horizon];
+    const base = 0.5 * p.prev_1_kwh + 0.3 * p.prev_2_kwh + 0.2 * p.prev_3_kwh;
+    const heat = Math.max(0, p.T1 - p.T_out - 4) * 0.42;
+    const cool = Math.max(0, p.T_out - 27) * 0.55;
+    const dayKwh = base * 0.82 + heat + cool;
+    const weekendF = (wd) => (wd >= 5 ? 1.12 : 0.97);
+    let labels = [], values = [];
+    if (p.horizon === 'daily') {
+      const sum = HOURLY.reduce((a, b) => a + b, 0);
+      const d = dayKwh * weekendF(p.start_weekday);
+      labels = HOURLY.map((_, h) => String(h).padStart(2, '0') + ':00');
+      values = HOURLY.map((w) => r2((w / sum) * d));
+    } else {
+      for (let i = 0; i < days; i++) {
+        const wd = (p.start_weekday + i) % 7;
+        const noise = 1 + 0.06 * Math.sin(i * 1.7 + p.prev_1_kwh) + 0.03 * Math.cos(i * 0.9);
+        const drift = p.horizon === 'monthly' ? 1 + (i / days) * (p.T_out < 10 ? 0.06 : -0.03) : 1;
+        values.push(r2(dayKwh * weekendF(wd) * noise * drift));
+        labels.push(p.horizon === 'weekly' ? WD[wd] : String(i + 1));
       }
+    }
+    const total = values.reduce((a, b) => a + b, 0);
+    const prevAvg = (p.prev_1_kwh + p.prev_2_kwh + p.prev_3_kwh) / 3;
+    const lowLimit = TARIFF.lowLimitPerDay * days;
+    const low = Math.min(total, lowLimit);
+    const high = Math.max(0, total - lowLimit);
+    const bill = low * TARIFF.lowPrice + high * TARIFF.highPrice;
+    const target = p.budget_limit <= lowLimit * TARIFF.lowPrice
+      ? p.budget_limit / TARIFF.lowPrice
+      : lowLimit + (p.budget_limit - lowLimit * TARIFF.lowPrice) / TARIFF.highPrice;
+    const reduce = Math.max(0, total - target);
+    const peakIdx = values.indexOf(Math.max(...values));
+    return {
+      total_kwh: r2(total), total_bill_tl: r2(bill),
+      change_percent: r2(prevAvg > 0 ? (total / (prevAvg * days) - 1) * 100 : 0),
+      daily_avg_kwh: r2(total / days), low_kwh: r2(low), high_kwh: r2(high),
+      co2_kg: r2(total * TARIFF.co2), budget_limit: r2(p.budget_limit),
+      budget_exceeded: bill > p.budget_limit, target_max_kwh: r2(target),
+      kwh_to_reduce: r2(reduce), daily_kwh_to_reduce: r2(reduce / days),
+      peak_label: labels[peakIdx], peak_value: values[peakIdx],
+      unit_label: p.horizon === 'daily' ? 'kWh/saat' : 'kWh/gün', labels, values,
+    };
+  }
 
-      function maxKwhForBudget(budgetTl, numDays) {
-        const tier1Cap = DAILY_TIER1_LIMIT * numDays;
-        const maxTier1Cost = tier1Cap * TIER1_RATE;
-        return budgetTl <= maxTier1Cost ? budgetTl / TIER1_RATE : tier1Cap + (budgetTl - maxTier1Cost) / TIER2_RATE;
-      }
-
-      function computeForecast(horizon, p1, p2, p3, weekday, T1, T_out, budgetLimit) {
-        const weightedBase = p1 * 0.5 + p2 * 0.3 + p3 * 0.2;
-        const thermalGap = Math.abs(T1 - T_out);
-        const thermalFactor = 1 + Math.max(0, (thermalGap - 10) * 0.012);
-        const weekendBoost = (weekday === 5 || weekday === 6) ? 1.06 : 1.0;
-
-        let numDays = 1, labels = [], values = [], targetLabel = "Sonraki Gün", chartTitle = "24 Saatlik Tüketim Eğrisi";
-        if (horizon === "daily") {
-          numDays = 1;
-          targetLabel = `Sonraki Gün (${WEEKDAYS[weekday]})`;
-          chartTitle = "24 Saatlik Tüketim Eğrisi";
-          const hourlyProfile = [0.028,0.024,0.022,0.021,0.022,0.026,0.036,0.048,0.045,0.038,0.035,0.037,0.041,0.039,0.036,0.038,0.044,0.056,0.068,0.075,0.071,0.059,0.046,0.035];
-          const total = weightedBase * thermalFactor * weekendBoost;
-          for (let h = 0; h < 24; h++) {
-            labels.push(`${String(h).padStart(2, "0")}:00–${String((h + 1) % 24).padStart(2, "0")}:00`);
-            values.push(Number((total * hourlyProfile[h]).toFixed(2)));
-          }
-        } else if (horizon === "weekly") {
-          numDays = 7;
-          targetLabel = "Sonraki Hafta (7 Gün)";
-          chartTitle = "7 Günlük Haftalık Dağılım";
-          const total = weightedBase * thermalFactor;
-          const dayWeights = [0.135, 0.132, 0.138, 0.136, 0.144, 0.160, 0.155];
-          for (let d = 0; d < 7; d++) {
-            const wIdx = (weekday + d) % 7;
-            labels.push(WEEKDAYS[wIdx]);
-            values.push(Number((total * dayWeights[wIdx]).toFixed(2)));
-          }
-        } else {
-          numDays = 30;
-          targetLabel = "Sonraki Ay (30 Gün)";
-          chartTitle = "30 Günlük Aylık Projeksiyon";
-          const total = weightedBase * thermalFactor;
-          const dailyBase = total / 30;
-          for (let d = 1; d <= 30; d++) {
-            const wIdx = (weekday + d - 1) % 7;
-            const factor = (wIdx === 5 || wIdx === 6) ? 1.11 : 0.96 + Math.sin(d * 0.45) * 0.04;
-            labels.push(`${d}. Gün (${WEEKDAYS_SHORT[wIdx]})`);
-            values.push(Number((dailyBase * factor).toFixed(2)));
-          }
-        }
-
-        const totalKwh = Number(values.reduce((a, b) => a + b, 0).toFixed(2));
-        const dailyAvg = Number((totalKwh / numDays).toFixed(2));
-        const changePercent = Number((((totalKwh - p1) / Math.max(0.1, p1)) * 100).toFixed(1));
-        const bill = calculateBill(totalKwh, numDays);
-        const co2Kg = Number((totalKwh * CO2_PER_KWH).toFixed(2));
-        let peakIdx = 0;
-        values.forEach((v, i) => { if (v > values[peakIdx]) peakIdx = i; });
-        const targetMaxKwh = Number(maxKwhForBudget(budgetLimit, numDays).toFixed(1));
-        const budgetExceeded = bill.totalBill > budgetLimit;
-        const kwhToReduce = budgetExceeded ? Number(Math.max(0, totalKwh - targetMaxKwh).toFixed(1)) : 0;
-
-        return {
-          horizon, num_days: numDays, target_period_label: targetLabel, chart_title: chartTitle,
-          prev_1_kwh: p1, total_kwh: totalKwh, daily_avg_kwh: dailyAvg, change_percent: changePercent,
-          total_bill_tl: bill.totalBill, low_kwh: bill.lowKwh, high_kwh: bill.highKwh, co2_kg: co2Kg,
-          peak_label: labels[peakIdx], peak_value: values[peakIdx], peak_index: peakIdx,
-          budget_limit: budgetLimit, budget_exceeded: budgetExceeded, target_max_kwh: targetMaxKwh,
-          kwh_to_reduce: kwhToReduce, labels, values
-        };
-      }
-
-      function renderChart(data) {
-        const svg = document.getElementById("energy-svg");
-        const tooltip = document.getElementById("chart-tooltip");
-        svg.innerHTML = "";
-        const W = 720, H = 300, pad = { top: 24, right: 18, bottom: 36, left: 46 };
-        const plotW = W - pad.left - pad.right, plotH = H - pad.top - pad.bottom;
-        const maxVal = Math.max(...data.values) * 1.15 || 1;
-        const count = data.values.length;
-
-        // Soft gradient definition for area spline
-        const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
-        const grad = document.createElementNS("http://www.w3.org/2000/svg", "linearGradient");
-        grad.setAttribute("id", "softAreaGrad");
-        grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0");
-        grad.setAttribute("x2", "0"); grad.setAttribute("y2", "1");
-        const s1 = document.createElementNS("http://www.w3.org/2000/svg", "stop");
-        s1.setAttribute("offset", "0%"); s1.setAttribute("stop-color", "#1B5E4A"); s1.setAttribute("stop-opacity", "0.28");
-        const s2 = document.createElementNS("http://www.w3.org/2000/svg", "stop");
-        s2.setAttribute("offset", "100%"); s2.setAttribute("stop-color", "#1B5E4A"); s2.setAttribute("stop-opacity", "0.02");
-        grad.appendChild(s1); grad.appendChild(s2); defs.appendChild(grad); svg.appendChild(defs);
-
-        for (let s = 0; s <= 4; s++) {
-          const yVal = (maxVal / 4) * s;
-          const yPos = pad.top + plotH - (yVal / maxVal) * plotH;
-          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-          line.setAttribute("x1", pad.left); line.setAttribute("x2", W - pad.right);
-          line.setAttribute("y1", yPos); line.setAttribute("y2", yPos);
-          line.setAttribute("stroke", "#DCE5E0"); line.setAttribute("stroke-dasharray", s === 0 ? "none" : "4 4");
-          svg.appendChild(line);
-
-          const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          text.setAttribute("x", pad.left - 8); text.setAttribute("y", yPos + 4);
-          text.setAttribute("text-anchor", "end"); text.setAttribute("fill", "#55635E");
-          text.setAttribute("font-family", "Spline Sans Mono, monospace"); text.setAttribute("font-size", "11");
-          text.textContent = yVal.toFixed(yVal < 2 ? 2 : 1);
-          svg.appendChild(text);
-        }
-
-        if (data.horizon === "daily") {
-          // Smooth curved area spline
-          const pts = data.values.map((v, i) => ({
-            x: pad.left + (i / (count - 1)) * plotW,
-            y: pad.top + plotH - (v / maxVal) * plotH,
-            val: v,
-            label: data.labels[i]
-          }));
-          let dLine = `M ${pts[0].x} ${pts[0].y}`;
-          for (let i = 0; i < pts.length - 1; i++) {
-            const xc = (pts[i].x + pts[i + 1].x) / 2;
-            const yc = (pts[i].y + pts[i + 1].y) / 2;
-            dLine += ` Q ${pts[i].x} ${pts[i].y}, ${xc} ${yc}`;
-          }
-          dLine += ` T ${pts[pts.length - 1].x} ${pts[pts.length - 1].y}`;
-          const dArea = `${dLine} L ${pts[pts.length - 1].x} ${pad.top + plotH} L ${pts[0].x} ${pad.top + plotH} Z`;
-
-          const area = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          area.setAttribute("d", dArea); area.setAttribute("fill", "url(#softAreaGrad)");
-          svg.appendChild(area);
-
-          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          path.setAttribute("d", dLine); path.setAttribute("fill", "none");
-          path.setAttribute("stroke", "#1B5E4A"); path.setAttribute("stroke-width", "3");
-          path.setAttribute("stroke-linecap", "round");
-          svg.appendChild(path);
-
-          pts.forEach((pt, idx) => {
-            const isPeak = idx === data.peak_index;
-            const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-            dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
-            dot.setAttribute("r", isPeak ? "6" : "3.5");
-            dot.setAttribute("fill", isPeak ? "#D97736" : "#1B5E4A");
-            dot.setAttribute("stroke", "#FFFFFF"); dot.setAttribute("stroke-width", "2");
-            dot.style.cursor = "pointer";
-            dot.addEventListener("mouseenter", () => {
-              tooltip.classList.remove("hidden");
-              tooltip.textContent = `${pt.label}: ${pt.val} kWh`;
-              const svgRect = svg.getBoundingClientRect();
-              tooltip.style.left = `${Math.min(svgRect.width - 150, Math.max(8, (pt.x / W) * svgRect.width - 60))}px`;
-              tooltip.style.top = `${Math.max(4, (pt.y / H) * svgRect.height - 38)}px`;
-            });
-            dot.addEventListener("mouseleave", () => tooltip.classList.add("hidden"));
-            svg.appendChild(dot);
-
-            if (idx % 4 === 0 || idx === count - 1) {
-              const xText = document.createElementNS("http://www.w3.org/2000/svg", "text");
-              xText.setAttribute("x", pt.x); xText.setAttribute("y", H - 10);
-              xText.setAttribute("text-anchor", "middle"); xText.setAttribute("fill", "#55635E");
-              xText.setAttribute("font-family", "Spline Sans Mono, monospace"); xText.setAttribute("font-size", "10");
-              xText.textContent = pt.label.slice(0, 5);
-              svg.appendChild(xText);
-            }
-          });
-        } else {
-          // Soft pill-topped bars for weekly & monthly
-          const gap = count > 20 ? 5 : 14;
-          const barW = Math.max(7, (plotW - gap * (count - 1)) / count);
-          data.values.forEach((val, idx) => {
-            const barH = (val / maxVal) * plotH;
-            const x = pad.left + idx * (barW + gap);
-            const y = pad.top + plotH - barH;
-            const isPeak = idx === data.peak_index || val >= maxVal * 0.78;
-
-            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-            rect.setAttribute("x", x); rect.setAttribute("y", y);
-            rect.setAttribute("width", barW); rect.setAttribute("height", Math.max(4, barH));
-            rect.setAttribute("rx", Math.min(8, barW / 2));
-            rect.setAttribute("fill", isPeak ? "#D97736" : "#1B5E4A");
-            rect.setAttribute("opacity", "0.88");
-            rect.style.cursor = "pointer";
-            rect.addEventListener("mouseenter", () => {
-              rect.setAttribute("opacity", "1");
-              tooltip.classList.remove("hidden");
-              tooltip.textContent = `${data.labels[idx]}: ${val} kWh`;
-              const svgRect = svg.getBoundingClientRect();
-              tooltip.style.left = `${Math.min(svgRect.width - 150, Math.max(8, ((x + barW / 2) / W) * svgRect.width - 60))}px`;
-              tooltip.style.top = `${Math.max(4, (y / H) * svgRect.height - 38)}px`;
-            });
-            rect.addEventListener("mouseleave", () => {
-              rect.setAttribute("opacity", "0.88");
-              tooltip.classList.add("hidden");
-            });
-            svg.appendChild(rect);
-
-            const stepLabel = count > 20 ? 5 : 1;
-            if (idx % stepLabel === 0 || idx === count - 1) {
-              const xText = document.createElementNS("http://www.w3.org/2000/svg", "text");
-              xText.setAttribute("x", x + barW / 2); xText.setAttribute("y", H - 10);
-              xText.setAttribute("text-anchor", "middle"); xText.setAttribute("fill", "#55635E");
-              xText.setAttribute("font-family", "Spline Sans Mono, monospace"); xText.setAttribute("font-size", "10");
-              xText.textContent = data.horizon === "monthly" ? `${idx + 1}` : data.labels[idx].slice(0, 3);
-              svg.appendChild(xText);
-            }
-          });
-        }
-      }
-
-      function updateSpotlights(weekday, T1, T_out) {
-        const p1 = parseFloat(document.getElementById("prev_1_kwh").value) || 10.5;
-        const p2 = parseFloat(document.getElementById("prev_2_kwh").value) || 9.8;
-        const p3 = parseFloat(document.getElementById("prev_3_kwh").value) || 10.2;
-        const budget = parseFloat(document.getElementById("budget_limit").value) || 35;
-
-        const scaleToDaily = selectedHorizon === "daily" ? 1 : (selectedHorizon === "weekly" ? 1 / 7 : 1 / 30);
-        const d1 = p1 * scaleToDaily, d2 = p2 * scaleToDaily, d3 = p3 * scaleToDaily;
-        const dailyData = computeForecast("daily", d1, d2, d3, weekday, T1, T_out, budget * scaleToDaily);
-        const monthlyData = computeForecast("monthly", d1 * 30, d2 * 30, d3 * 30, weekday, T1, T_out, budget * scaleToDaily * 30);
-
-        document.getElementById("spot-daily-kwh").textContent = `${dailyData.total_kwh} kWh`;
-        document.getElementById("spot-daily-delta").textContent = `${dailyData.change_percent > 0 ? "+" : ""}%${dailyData.change_percent}`;
-        document.getElementById("spot-daily-bill").textContent = `${dailyData.total_bill_tl} TL`;
-
-        document.getElementById("spot-monthly-kwh").textContent = `${monthlyData.total_kwh} kWh`;
-        document.getElementById("spot-monthly-delta").textContent = `${monthlyData.change_percent > 0 ? "+" : ""}%${monthlyData.change_percent}`;
-        document.getElementById("spot-monthly-bill").textContent = `${monthlyData.total_bill_tl} TL`;
-
-        const spotDaily = document.getElementById("spotlight-daily");
-        const spotMonthly = document.getElementById("spotlight-monthly");
-        const badgeDaily = document.getElementById("badge-daily-status");
-        const badgeMonthly = document.getElementById("badge-monthly-status");
-
-        if (selectedHorizon === "daily") {
-          spotDaily.className = "bg-surface-card border-2 border-primary rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md cursor-pointer transition-colors h-full";
-          spotMonthly.className = "bg-surface-card border border-outline-soft hover:border-primary rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md cursor-pointer transition-colors h-full";
-          badgeDaily.textContent = "Aktif Görünüm";
-          badgeDaily.className = "font-label text-label-sm px-3 py-1 rounded-full bg-success-soft text-on-success-soft";
-          badgeMonthly.textContent = "İncele";
-          badgeMonthly.className = "font-label text-label-sm px-3 py-1 rounded-full bg-surface-muted text-on-surface-muted";
-        } else if (selectedHorizon === "monthly") {
-          spotMonthly.className = "bg-surface-card border-2 border-primary rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md cursor-pointer transition-colors h-full";
-          spotDaily.className = "bg-surface-card border border-outline-soft hover:border-primary rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md cursor-pointer transition-colors h-full";
-          badgeMonthly.textContent = "Aktif Görünüm";
-          badgeMonthly.className = "font-label text-label-sm px-3 py-1 rounded-full bg-success-soft text-on-success-soft";
-          badgeDaily.textContent = "İncele";
-          badgeDaily.className = "font-label text-label-sm px-3 py-1 rounded-full bg-surface-muted text-on-surface-muted";
-        } else {
-          spotDaily.className = "bg-surface-card border border-outline-soft hover:border-primary rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md cursor-pointer transition-colors h-full";
-          spotMonthly.className = "bg-surface-card border border-outline-soft hover:border-primary rounded-lg p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md cursor-pointer transition-colors h-full";
-          badgeDaily.textContent = "İncele";
-          badgeDaily.className = "font-label text-label-sm px-3 py-1 rounded-full bg-surface-muted text-on-surface-muted";
-          badgeMonthly.textContent = "İncele";
-          badgeMonthly.className = "font-label text-label-sm px-3 py-1 rounded-full bg-surface-muted text-on-surface-muted";
-        }
-      }
-
-      function renderResults(data) {
-        const alertBox = document.getElementById("budget-alert");
-        const alertIcon = document.getElementById("budget-alert-icon");
-        const alertBody = document.getElementById("budget-alert-body");
-
-        if (data.budget_exceeded) {
-          const diff = (data.total_bill_tl - data.budget_limit).toFixed(2);
-          alertBox.className = "rounded-lg p-gutter-md flex items-center gap-gutter-sm bg-error-soft text-on-error-soft";
-          alertIcon.textContent = "warning";
-          alertBody.innerHTML = `<strong>Bütçe Aşımı (+${diff} TL):</strong> ${data.target_period_label} faturası <strong>${data.total_bill_tl} TL</strong>. Bütçede kalmak için toplam <strong>${data.kwh_to_reduce} kWh</strong> azaltın.`;
-        } else {
-          alertBox.className = "rounded-lg p-gutter-md flex items-center gap-gutter-sm bg-success-soft text-on-success-soft";
-          alertIcon.textContent = "check_circle";
-          alertBody.innerHTML = `<strong>Bütçeye Uygun:</strong> ${data.target_period_label} tahmini faturası (<strong>${data.total_bill_tl} TL</strong>), ${data.budget_limit} TL sınırınızın altında.`;
-        }
-
-        document.getElementById("res-period-title").textContent = data.target_period_label;
-        document.getElementById("res-kwh").textContent = `${data.total_kwh} kWh`;
-        document.getElementById("res-change").textContent = `Önceki döneme göre ${data.change_percent > 0 ? "+" : ""}%${data.change_percent} • Günlük Ort: ${data.daily_avg_kwh} kWh`;
-        document.getElementById("res-cost").textContent = `${data.total_bill_tl} TL`;
-        document.getElementById("res-tiers").textContent = `1. Kademe: ${data.low_kwh} kWh | 2. Kademe: ${data.high_kwh} kWh`;
-
-        const totalTiers = Math.max(0.1, data.low_kwh + data.high_kwh);
-        document.getElementById("tier1-bar").style.width = `${(data.low_kwh / totalTiers) * 100}%`;
-        document.getElementById("tier2-bar").style.width = `${(data.high_kwh / totalTiers) * 100}%`;
-
-        document.getElementById("res-co2").textContent = `${data.co2_kg} kg CO₂`;
-        document.getElementById("res-peak").textContent = `Zirve: ${data.peak_label} (${data.peak_value} kWh)`;
-        document.getElementById("chart-title").textContent = data.chart_title;
-        renderChart(data);
-
-        document.getElementById("table-count-badge").textContent = `${data.labels.length} Dilim`;
-        const tbody = document.getElementById("breakdown-tbody");
-        tbody.innerHTML = "";
-        data.labels.forEach((label, idx) => {
-          const kwh = data.values[idx];
-          const estCost = (kwh * (data.high_kwh > 0 ? 2.85 : TIER1_RATE)).toFixed(2);
-          const isPeak = idx === data.peak_index;
-          const tr = document.createElement("tr");
-          tr.className = isPeak ? "bg-secondary-soft text-on-secondary-soft" : "hover:bg-surface-muted transition-colors";
-          tr.innerHTML = `
-            <td class="px-3 py-2 font-body text-body-sm">${label}${isPeak ? " (Zirve)" : ""}</td>
-            <td class="px-3 py-2 text-right font-mono text-mono-sm tabular-nums">${kwh} kWh</td>
-            <td class="px-3 py-2 text-right font-mono text-mono-sm tabular-nums">${estCost} TL</td>
-          `;
-          tbody.appendChild(tr);
-        });
-      }
-
-      function runPrediction() {
-        const p1 = parseFloat(document.getElementById("prev_1_kwh").value) || 10.5;
-        const p2 = parseFloat(document.getElementById("prev_2_kwh").value) || 9.8;
-        const p3 = parseFloat(document.getElementById("prev_3_kwh").value) || 10.2;
-        const weekday = parseInt(document.getElementById("start_weekday").value, 10) || 0;
-        const T1 = parseFloat(document.getElementById("T1").value) || 21.5;
-        const T_out = parseFloat(document.getElementById("T_out").value) || 9.0;
-        const budget = parseFloat(document.getElementById("budget_limit").value) || 35;
-
-        document.getElementById("val-slider-usage").textContent = `${p1} kWh`;
-        document.getElementById("val-t1").textContent = `${T1.toFixed(1)} °C`;
-        document.getElementById("val-tout").textContent = `${T_out.toFixed(1)} °C`;
-        document.getElementById("val-budget").textContent = `${budget} TL`;
-        document.getElementById("thermal-delta-badge").textContent = `Isıl Fark (ΔT): ${Math.abs(T1 - T_out).toFixed(1)} °C`;
-
-        // Sync table inputs
-        const tT1 = document.getElementById("table_T1");
-        const tTout = document.getElementById("table_T_out");
-        const tBud = document.getElementById("table_budget_limit");
-        if (document.activeElement !== tT1) tT1.value = T1;
-        if (document.activeElement !== tTout) tTout.value = T_out;
-        if (document.activeElement !== tBud) tBud.value = budget;
-
-        const data = computeForecast(selectedHorizon, p1, p2, p3, weekday, T1, T_out, budget);
-        renderResults(data);
-        updateSpotlights(weekday, T1, T_out);
-      }
-
-      function switchSimTab(mode) {
-        const easyBtn = document.getElementById("sim-tab-easy");
-        const tableBtn = document.getElementById("sim-tab-table");
-        const easyPanel = document.getElementById("panel-sim-easy");
-        const tablePanel = document.getElementById("panel-sim-table");
-        const isEasy = mode === "easy";
-
-        easyBtn.setAttribute("aria-selected", isEasy ? "true" : "false");
-        tableBtn.setAttribute("aria-selected", isEasy ? "false" : "true");
-        easyBtn.className = isEasy
-          ? "sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-on-primary shadow-sm transition-colors"
-          : "sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-on-surface-muted hover:text-on-surface transition-colors";
-        tableBtn.className = !isEasy
-          ? "sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-on-primary shadow-sm transition-colors"
-          : "sim-tab-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-on-surface-muted hover:text-on-surface transition-colors";
-
-        easyPanel.classList.toggle("hidden", !isEasy);
-        tablePanel.classList.toggle("hidden", isEasy);
-      }
-
-      document.getElementById("sim-tab-easy").addEventListener("click", () => switchSimTab("easy"));
-      document.getElementById("sim-tab-table").addEventListener("click", () => switchSimTab("table"));
-
-      function switchHorizon(horizon) {
-        selectedHorizon = horizon;
-        document.querySelectorAll(".horizon-btn").forEach((b) => {
-          const active = b.getAttribute("data-horizon") === horizon;
-          b.setAttribute("aria-selected", active ? "true" : "false");
-          b.className = active
-            ? "horizon-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-on-primary shadow-sm transition-colors"
-            : "horizon-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-on-surface-muted hover:text-on-surface transition-colors";
-        });
-
-        const m = horizonMeta[horizon];
-        const sliderUsage = document.getElementById("slider-usage");
-        const sliderBudget = document.getElementById("budget_limit");
-        sliderUsage.max = m.sliderMax; sliderUsage.step = m.sliderStep; sliderUsage.value = m.val;
-        sliderBudget.max = m.budgetMax; sliderBudget.step = m.budgetStep; sliderBudget.value = m.budget;
-
-        document.getElementById("label-prev-1").textContent = m.label1;
-        document.getElementById("label-prev-2").textContent = m.label2;
-        document.getElementById("label-prev-3").textContent = m.label3;
-        document.getElementById("prev_1_kwh").value = m.val;
-        document.getElementById("prev_2_kwh").value = m.v2;
-        document.getElementById("prev_3_kwh").value = m.v3;
-        runPrediction();
-      }
-
-      document.getElementById("slider-usage").addEventListener("input", (e) => {
-        const v = parseFloat(e.target.value);
-        document.getElementById("prev_1_kwh").value = v;
-        document.getElementById("prev_2_kwh").value = Number((v * 0.94).toFixed(1));
-        document.getElementById("prev_3_kwh").value = Number((v * 0.97).toFixed(1));
-        runPrediction();
+  async function callApi(payload) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const res = await fetch('/api/predict', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload), signal: ctrl.signal,
       });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!Array.isArray(data.values) || !Array.isArray(data.labels)) throw new Error('Geçersiz yanıt');
+      return { data, live: true };
+    } catch (e) {
+      return { data: localPredict(payload), live: false };
+    } finally { clearTimeout(t); }
+  }
 
-      ["T1", "T_out", "budget_limit"].forEach((id) => {
-        document.getElementById(id).addEventListener("input", runPrediction);
-      });
+  function setLoading(on) {
+    document.body.classList.toggle('is-loading', on);
+    $('submitBtn').disabled = on;
+    $('submitTxt').textContent = on ? 'Hesaplanıyor…' : 'Tahmini Hesapla';
+  }
 
-      document.getElementById("table_T1").addEventListener("input", (e) => {
-        document.getElementById("T1").value = e.target.value;
-        runPrediction();
-      });
-      document.getElementById("table_T_out").addEventListener("input", (e) => {
-        document.getElementById("T_out").value = e.target.value;
-        runPrediction();
-      });
-      document.getElementById("table_budget_limit").addEventListener("input", (e) => {
-        document.getElementById("budget_limit").value = e.target.value;
-        runPrediction();
-      });
+  let reqId = 0;
+  async function predict() {
+    let payload;
+    try { payload = readPayload(); $('formErr').classList.add('hidden'); }
+    catch (e) { $('formErr').textContent = e.message; $('formErr').classList.remove('hidden'); return; }
+    const id = ++reqId;
+    setLoading(true);
+    const [{ data, live }] = await Promise.all([callApi(payload), new Promise((r) => setTimeout(r, 650))]);
+    if (id !== reqId) return;
+    $('apiDot').className = 'h-2.5 w-2.5 shrink-0 rounded-full transition-colors ' + (live ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.75)]');
+    $('statusPill').title = live ? 'Sistem Aktif' : 'Sunucu Bağlantısı Yok';
+    updateBadges();
+    setLoading(false);
+    render(data);
+  }
 
-      ["prev_1_kwh", "prev_2_kwh", "prev_3_kwh", "start_weekday"].forEach((id) => {
-        document.getElementById(id).addEventListener("input", () => {
-          document.getElementById("slider-usage").value = document.getElementById("prev_1_kwh").value;
-          runPrediction();
-        });
-      });
+  function render(d) {
+    state.last = d;
+    $('totalKwh').textContent = fmt(d.total_kwh);
+    $('totalBill').textContent = fmt(d.total_bill_tl, 2);
+    $('dailyAvg').textContent = fmt(d.daily_avg_kwh, 2);
+    const up = d.change_percent >= 0;
+    $('changeBadge').textContent = (up ? '▲ +' : '▼ ') + fmt(d.change_percent) + '%';
+    $('changeBadge').className = 'sk rounded-full px-2 py-0.5 text-xs font-semibold ' + (up ? 'bg-warn/10 text-warn' : 'bg-good/15 text-good');
 
-      document.querySelectorAll(".horizon-btn").forEach((btn) => {
-        btn.addEventListener("click", () => switchHorizon(btn.getAttribute("data-horizon")));
-      });
-      document.getElementById("spotlight-daily").addEventListener("click", () => switchHorizon("daily"));
-      document.getElementById("spotlight-monthly").addEventListener("click", () => switchHorizon("monthly"));
+    $('unitLbl').textContent = d.unit_label;
+    $('peakVal').textContent = fmt(d.peak_value, 2) + ' ' + d.unit_label;
+    $('peakLbl').textContent = d.peak_label;
 
-      document.querySelectorAll(".preset-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".preset-btn").forEach((b) => {
-            b.className = "preset-btn px-3 py-1.5 rounded-full font-label text-label-sm text-on-surface-muted hover:text-on-surface transition-colors";
-          });
-          btn.className = "preset-btn px-3 py-1.5 rounded-full font-label text-label-sm bg-surface-card text-primary shadow-sm transition-colors";
-          const s = scenarioPresets[btn.getAttribute("data-preset")];
-          document.getElementById("T1").value = s.T1;
-          document.getElementById("T_out").value = s.T_out;
-          const vals = s[selectedHorizon];
-          document.getElementById("prev_1_kwh").value = vals[0];
-          document.getElementById("prev_2_kwh").value = vals[1];
-          document.getElementById("prev_3_kwh").value = vals[2];
-          document.getElementById("slider-usage").value = vals[0];
-          document.getElementById("budget_limit").value = vals[3];
-          runPrediction();
-        });
-      });
+    const ratio = d.budget_limit > 0 ? d.total_bill_tl / d.budget_limit : 0;
+    const clamped = Math.min(Math.max(ratio, 0), 1);
+    const len = Math.PI * 85;
+    $('gArc').setAttribute('stroke-dasharray', (len * clamped) + ' 999');
+    const gColor = d.budget_exceeded ? '#E5484D' : 'rgb(var(--acc))';
+    $('gArc').style.stroke = gColor;
+    const ang = Math.PI * (1 - clamped);
+    $('gDot').setAttribute('cx', 110 + 85 * Math.cos(ang));
+    $('gDot').setAttribute('cy', 115 - 85 * Math.sin(ang));
+    $('gDot').style.fill = gColor;
+    $('gPct').textContent = '%' + Math.round(ratio * 100);
+    $('budgetLimitOut').textContent = fmt(d.budget_limit, 0);
+    $('budgetFlag').textContent = d.budget_exceeded ? 'Bütçe Aşıldı' : 'Bütçe İçinde';
+    $('budgetFlag').className = 'sk rounded-md px-2 py-0.5 text-[11px] font-semibold ' + (d.budget_exceeded ? 'bg-warn text-white' : 'bg-good/15 text-good');
+    $('targetMax').textContent = fmt(d.target_max_kwh);
+    $('toReduce').textContent = fmt(d.kwh_to_reduce);
+    $('dailyReduce').textContent = fmt(d.daily_kwh_to_reduce, 2);
 
-      switchHorizon("daily");
-    })();
-  </script>
+    $('lowKwh').textContent = fmt(d.low_kwh);
+    $('highKwh').textContent = fmt(d.high_kwh);
+    const tierTotal = Math.max(d.low_kwh + d.high_kwh, 0.0001);
+    $('lowBar').style.width = (d.low_kwh / tierTotal) * 100 + '%';
+    $('highBar').style.width = (d.high_kwh / tierTotal) * 100 + '%';
+    $('co2').textContent = fmt(d.co2_kg);
+    $('co2km').textContent = fmt(d.co2_kg / 0.12, 0);
 
+    const tIn = parseFloat($('T1n').value);
+    const tOut = parseFloat($('Toutn').value);
+    const tDiff = tIn - tOut;
+    $('hvacStatus').textContent = tDiff > 4 ? `Isıtma (Δ ${fmt(tDiff)} °C)` : (tOut > 27 ? 'Soğutma Aktif' : 'Dengeli');
+    $('trendStatus').textContent = d.change_percent >= 0 ? `%${fmt(d.change_percent)} artış` : `%${fmt(Math.abs(d.change_percent))} tasarruf`;
+    $('unitCost').textContent = d.total_kwh > 0 ? `${fmt(d.total_bill_tl / d.total_kwh, 2)} ₺/kWh` : '—';
 
-</body></html>
+    drawChart(d);
+  }
+
+  let chart;
+  const cssVar = (name) => 'rgb(' + getComputedStyle(document.documentElement).getPropertyValue(name).trim() + ')';
+  function drawChart(d) {
+    const inkT = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+    const lineT = getComputedStyle(document.documentElement).getPropertyValue('--line').trim();
+    const c = { line: 'rgb(' + lineT + ' / 0.55)', grid: 'rgb(' + inkT + ' / 0.08)', mute: cssVar('--mute'), ink: cssVar('--ink'), card: cssVar('--card'), acc: cssVar('--acc'), accSoft: 'rgba(' + getComputedStyle(document.documentElement).getPropertyValue('--acc').trim().split(' ').join(',') + ',' + (document.documentElement.classList.contains('dark') ? 0.18 : 0.10) + ')' };
+    const isDark = document.documentElement.classList.contains('dark');
+    const avg = d.values.reduce((a, b) => a + b, 0) / d.values.length;
+    const colors = d.values.map((v) => (v > avg ? c.acc : c.line));
+    const isBar = state.chartType === 'bar';
+    const thick = d.values.length > 20 ? 6 : 10;
+    const dataset = isBar
+      ? { type: 'bar', data: d.values, backgroundColor: colors, borderRadius: 3, barThickness: thick, maxBarThickness: thick }
+      : { type: 'line', data: d.values, borderColor: c.acc, borderWidth: 2, tension: 0.4, fill: true,
+          backgroundColor: c.accSoft, pointRadius: d.values.map((v) => (v === d.peak_value ? 4 : 0)),
+          pointBackgroundColor: c.acc, pointBorderColor: c.card, pointBorderWidth: 2 };
+    if (chart) chart.destroy();
+    chart = new Chart($('chart'), {
+      data: { labels: d.labels, datasets: [{ label: d.unit_label, ...dataset }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: { duration: 600 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: isDark ? 'rgba(10,12,38,0.92)' : 'rgba(30,29,78,0.92)', titleColor: '#FFFFFF', bodyColor: '#E1E3FF',
+            borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'transparent', borderWidth: isDark ? 1 : 0,
+            padding: 10, cornerRadius: 10, displayColors: false,
+            titleFont: { family: 'Outfit', weight: '600' }, bodyFont: { family: 'Outfit' },
+            callbacks: { label: (c) => fmt(c.parsed.y, 2) + ' ' + d.unit_label },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, border: { display: false },
+               ticks: { color: c.mute, font: { family: 'Outfit', size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } },
+          y: { beginAtZero: true, border: { display: false }, grid: { color: c.grid },
+               ticks: { color: c.mute, font: { family: 'Outfit', size: 11 }, maxTicksLimit: 5 } },
+        },
+      },
+    });
+  }
+
+  (() => {
+    const s = $('chartSkel');
+    for (let i = 0; i < 28; i++) {
+      const b = document.createElement('div');
+      b.className = 'sk w-1.5 rounded';
+      b.style.height = 25 + 55 * Math.abs(Math.sin(i * 0.7)) + '%';
+      s.appendChild(b);
+    }
+  })();
+
+  function setActive(sel, attr, val) {
+    document.querySelectorAll(sel).forEach((b) => {
+      const on = b.dataset[attr] === val;
+      b.setAttribute('aria-checked', on);
+      b.classList.toggle('bg-ink', on); b.classList.toggle('text-onink', on);
+      b.classList.toggle('text-ink/70', !on);
+    });
+  }
+  document.querySelectorAll('.hz').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.h === state.horizon) return;
+    const prevDays = DAYS[state.horizon];
+    state.horizon = b.dataset.h;
+    const bv = parseFloat($('budget').value);
+    if (!Number.isNaN(bv)) $('budget').value = Math.round((bv / prevDays) * DAYS[state.horizon]);
+    setActive('.hz', 'h', state.horizon);
+    $('periodLbl').textContent = PERIOD_TXT[state.horizon];
+    if (state.last) predict();
+  }));
+  document.querySelectorAll('.ct').forEach((b) => b.addEventListener('click', () => {
+    state.chartType = b.dataset.ct;
+    setActive('.ct', 'ct', state.chartType);
+    if (state.last) drawChart(state.last);
+  }));
+  $('form').addEventListener('submit', (e) => { e.preventDefault(); predict(); });
+
+  function applyTheme(dark, persist) {
+    const root = document.documentElement;
+    root.classList.toggle('dark', dark);
+    const btn = $('themeBtn');
+    btn.setAttribute('aria-pressed', String(dark));
+    btn.setAttribute('aria-label', dark ? 'Açık temaya geç' : 'Koyu temaya geç');
+    btn.title = dark ? 'Açık tema' : 'Koyu tema';
+    $('sunIc').classList.toggle('hidden', !dark);
+    $('moonIc').classList.toggle('hidden', dark);
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#070816' : '#F0F1FF');
+    if (persist) { try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {} }
+    if (state.last) drawChart(state.last);
+  }
+  $('themeBtn').addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark'), true));
+  applyTheme(document.documentElement.classList.contains('dark'), false);
+
+  function updateBadges() {
+    const n = (id) => parseFloat($(id).value);
+    const t1 = n('T1n'), tout = n('Toutn');
+    const prevs = ['p1', 'p2', 'p3'].map(n).filter((v) => !Number.isNaN(v));
+    $('bT1').textContent = Number.isNaN(t1) ? '—' : `${fmt(t1)} °C`;
+    $('bTout').textContent = Number.isNaN(tout) ? '—' : `${fmt(tout)} °C`;
+    $('bBase').textContent = prevs.length === 3 ? `${fmt(prevs.reduce((a, b) => a + b, 0) / 3, 2)} kWh` : '—';
+  }
+  $('form').addEventListener('input', updateBadges);
+  document.querySelectorAll('.hbadge').forEach((b) => b.addEventListener('click', () => {
+    const field = $(b.dataset.field), input = $(b.dataset.target);
+    field.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    input.focus({ preventScroll: true });
+    if (input.select) input.select();
+    field.classList.remove('flash'); void field.offsetWidth; field.classList.add('flash');
+    clearTimeout(field._flashT);
+    field._flashT = setTimeout(() => field.classList.remove('flash'), 1500);
+  }));
+
+  $('todayLbl').textContent = new Date().toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'long' });
+  $('periodLbl').textContent = PERIOD_TXT[state.horizon];
+  const todayWd = (new Date().getDay() + 6) % 7;
+  $('wd').value = String(todayWd);
+  setActive('.hz', 'h', state.horizon);
+  setActive('.ct', 'ct', state.chartType);
+  setDefaults();
+
+  const g = $('gTicks');
+  for (let i = 0; i <= 20; i++) {
+    const a = Math.PI * (1 - i / 20);
+    const r1 = 97, r2o = i % 5 === 0 ? 105 : 101;
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', 110 + r1 * Math.cos(a)); l.setAttribute('y1', 115 - r1 * Math.sin(a));
+    l.setAttribute('x2', 110 + r2o * Math.cos(a)); l.setAttribute('y2', 115 - r2o * Math.sin(a));
+    l.style.stroke = i % 5 === 0 ? 'rgb(var(--ink))' : 'rgb(var(--line))'; l.setAttribute('stroke-width', i % 5 === 0 ? 1.6 : 1);
+    l.setAttribute('stroke-linecap', 'round');
+    g.appendChild(l);
+  }
+})();
+</script>
+</body>
+</html>
