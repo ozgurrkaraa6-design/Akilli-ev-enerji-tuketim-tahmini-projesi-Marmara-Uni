@@ -23,4 +23,6 @@ jobs:
           pip install fastapi uvicorn scikit-learn pandas numpy joblib pydantic pytest httpx
 
       - name: Pytest Testlerini Calistir
-        run: pytest tests/test_backend.py -v
+        env:
+          PYTHONPATH: .
+        run: python -m pytest tests/test_backend.py -v
