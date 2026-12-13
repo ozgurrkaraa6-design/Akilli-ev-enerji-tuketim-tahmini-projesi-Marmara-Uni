@@ -61,7 +61,7 @@ document.querySelectorAll(".horizon-btn").forEach((btn) => {
 document.getElementById("prediction-form").addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const submitBtn = document.getElementById("submit-btn");
+    const submitBtn = document.getElementById("submit-btn") || document.querySelector(".submit-btn");
     const originalBtnText = submitBtn.innerText;
     submitBtn.innerText = "⏳ Hesaplanıyor...";
     submitBtn.disabled = true;
@@ -71,11 +71,22 @@ document.getElementById("prediction-form").addEventListener("submit", async (e) 
         prev_1_kwh: parseFloat(document.getElementById("prev_1_kwh").value),
         prev_2_kwh: parseFloat(document.getElementById("prev_2_kwh").value),
         prev_3_kwh: parseFloat(document.getElementById("prev_3_kwh").value),
-        start_weekday: parseInt(document.getElementById("start_weekday").value),
+        start_weekday: parseInt(document.getElementById("start_weekday").value, 10),
         T1: parseFloat(document.getElementById("T1").value),
         T_out: parseFloat(document.getElementById("T_out").value),
         budget_limit: parseFloat(document.getElementById("budget_limit").value)
     };
+
+    const hasInvalidNumber = Object.entries(payload).some(
+        ([key, val]) => key !== "horizon" && (typeof val !== "number" || Number.isNaN(val))
+    );
+
+    if (hasInvalidNumber) {
+        alert("Lütfen tüm sayısal alanları geçerli değerlerle doldurun.");
+        submitBtn.innerText = originalBtnText;
+        submitBtn.disabled = false;
+        return;
+    }
 
     try {
         const response = await fetch("/api/predict", {
@@ -85,7 +96,16 @@ document.getElementById("prediction-form").addEventListener("submit", async (e) 
         });
 
         if (!response.ok) {
-            throw new Error("Sunucu yanıt vermedi.");
+            let errorDetail = "Sunucu yanıt vermedi.";
+            try {
+                const errData = await response.json();
+                if (errData.detail) {
+                    errorDetail = typeof errData.detail === "string"
+                        ? errData.detail
+                        : JSON.stringify(errData.detail);
+                }
+            } catch (_) {}
+            throw new Error(errorDetail);
         }
 
         const data = await response.json();
@@ -101,8 +121,7 @@ document.getElementById("prediction-form").addEventListener("submit", async (e) 
 function renderResults(data) {
     document.getElementById("results").style.display = "block";
 
-    // Bütçe Alarmı
-// Bütçe Alarmı ve Tasarruf Önerisi
+    // Bütçe Alarmı ve Tasarruf Önerisi
     const alertBox = document.getElementById("budget-alert");
     if (data.budget_exceeded) {
         const diff = (data.total_bill_tl - data.budget_limit).toFixed(2);
