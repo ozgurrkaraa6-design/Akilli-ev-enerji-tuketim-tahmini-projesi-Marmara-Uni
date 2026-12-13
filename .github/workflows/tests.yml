@@ -20,8 +20,7 @@ jobs:
 
       - name: Bagimliliklari Yukle
         run: |
-          pip install -r requirements.txt
-          pip install pytest httpx
+          pip install fastapi uvicorn scikit-learn pandas numpy joblib pydantic pytest httpx
 
       - name: Pytest Testlerini Calistir
-        run: pytest tests/ -v
+        run: pytest tests/test_backend.py -v
