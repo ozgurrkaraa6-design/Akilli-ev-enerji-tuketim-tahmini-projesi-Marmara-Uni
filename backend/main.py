@@ -1,12 +1,14 @@
 import os
+import warnings
 import joblib
 import numpy as np
-import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+warnings.filterwarnings("ignore", message="X does not have valid feature names")
 
 app = FastAPI(title="Akıllı Ev Enerji Tüketim Tahmin API")
 
@@ -37,14 +39,14 @@ if os.path.exists(FRONTEND_DIR):
 
 
 class ForecastRequest(BaseModel):
-    horizon: str = "daily"
-    prev_1_kwh: float = 10.5
-    prev_2_kwh: float = 9.8
-    prev_3_kwh: float = 10.2
-    T1: float = 21.5
-    T_out: float = 10.0
-    start_weekday: int = 0
-    budget_limit: float = 35.0
+    horizon: str = Field(default="daily", pattern="^(daily|weekly|monthly)$")
+    prev_1_kwh: float = Field(default=10.5, ge=0.0)
+    prev_2_kwh: float = Field(default=9.8, ge=0.0)
+    prev_3_kwh: float = Field(default=10.2, ge=0.0)
+    T1: float = Field(default=21.5, ge=-10.0, le=50.0)
+    T_out: float = Field(default=10.0, ge=-50.0, le=60.0)
+    start_weekday: int = Field(default=0, ge=0, le=6)
+    budget_limit: float = Field(default=35.0, ge=0.0)
 
 
 def calculate_epdk_bill(total_kwh: float, days: int, budget_limit: float):
@@ -121,13 +123,40 @@ def predict_energy(req: ForecastRequest):
     avg_wh_2 = (req.prev_2_kwh * 1000.0) / total_hours
     avg_wh_3 = (req.prev_3_kwh * 1000.0) / total_hours
 
-    e_prev = avg_wh_1
-    e_1_ago = avg_wh_2
-    e_2_ago = avg_wh_3
+    e_prev, e_1_ago, e_2_ago = avg_wh_1, avg_wh_2, avg_wh_3
+    ref_prev, ref_1_ago, ref_2_ago = avg_wh_1, avg_wh_2, avg_wh_3
+
+    # 1. Gün sıçramasını önlemek için 24 saatlik görünmez dengeleme (warm-up) döngüsü
+    warmup_weekday = (req.start_weekday - 1) % 7
+    for wh in range(24):
+        temp_wave = np.sin((wh - 6) / 24.0 * 2 * np.pi) * 2.5
+
+        w_feat = np.array([[
+            req.T1 + (temp_wave * 0.4), 45.0,
+            req.T1 - 1.0 + (temp_wave * 0.4), 43.0,
+            req.T1 + 0.5, 41.0,
+            req.T_out + temp_wave, 80.0,
+            wh, 1, warmup_weekday,
+            e_prev, e_1_ago, e_2_ago,
+        ]], dtype=float)
+        w_pred = float(model.predict(w_feat)[0])
+        e_2_ago, e_1_ago, e_prev = e_1_ago, e_prev, w_pred
+
+        ref_w_feat = np.array([[
+            21.0 + (temp_wave * 0.4), 45.0,
+            20.0 + (temp_wave * 0.4), 43.0,
+            21.5, 41.0,
+            12.0 + temp_wave, 80.0,
+            wh, 1, warmup_weekday,
+            ref_prev, ref_1_ago, ref_2_ago,
+        ]], dtype=float)
+        ref_w_pred = float(model.predict(ref_w_feat)[0])
+        ref_2_ago, ref_1_ago, ref_prev = ref_1_ago, ref_prev, ref_w_pred
 
     hourly_predictions_wh = []
-    ref_rows = []
+    ref_predictions_wh = []
 
+    # Asıl tahmin döngüsü (DataFrame yerine hızlı NumPy dizileri ile)
     for h in range(total_hours):
         day_offset = h // 24
         current_hour = h % 24
@@ -136,50 +165,35 @@ def predict_energy(req: ForecastRequest):
 
         temp_wave = np.sin((current_hour - 6) / 24.0 * 2 * np.pi) * 2.5
 
-        row = pd.DataFrame([{
-            "T1": req.T1 + (temp_wave * 0.4),
-            "RH_1": 45.0,
-            "T2": req.T1 - 1.0 + (temp_wave * 0.4),
-            "RH_2": 43.0,
-            "T3": req.T1 + 0.5,
-            "RH_3": 41.0,
-            "T_out": req.T_out + temp_wave,
-            "RH_out": 80.0,
-            "hour": current_hour,
-            "day": current_day,
-            "weekday": current_weekday,
-            "energy_previous": e_prev,
-            "energy_1_step_ago": e_1_ago,
-            "energy_2_step_ago": e_2_ago,
-        }])
+        feat = np.array([[
+            req.T1 + (temp_wave * 0.4), 45.0,
+            req.T1 - 1.0 + (temp_wave * 0.4), 43.0,
+            req.T1 + 0.5, 41.0,
+            req.T_out + temp_wave, 80.0,
+            current_hour, current_day, current_weekday,
+            e_prev, e_1_ago, e_2_ago,
+        ]], dtype=float)
 
-        pred_wh = float(model.predict(row)[0])
+        pred_wh = float(model.predict(feat)[0])
         hourly_predictions_wh.append(pred_wh)
+        e_2_ago, e_1_ago, e_prev = e_1_ago, e_prev, pred_wh
 
-        ref_rows.append({
-            "T1": 21.0 + (temp_wave * 0.4),
-            "RH_1": 45.0,
-            "T2": 20.0 + (temp_wave * 0.4),
-            "RH_2": 43.0,
-            "T3": 21.5,
-            "RH_3": 41.0,
-            "T_out": 12.0 + temp_wave,
-            "RH_out": 80.0,
-            "hour": current_hour,
-            "day": current_day,
-            "weekday": current_weekday,
-            "energy_previous": e_prev,
-            "energy_1_step_ago": e_1_ago,
-            "energy_2_step_ago": e_2_ago,
-        })
+        ref_feat = np.array([[
+            21.0 + (temp_wave * 0.4), 45.0,
+            20.0 + (temp_wave * 0.4), 43.0,
+            21.5, 41.0,
+            12.0 + temp_wave, 80.0,
+            current_hour, current_day, current_weekday,
+            ref_prev, ref_1_ago, ref_2_ago,
+        ]], dtype=float)
 
-        e_2_ago = e_1_ago
-        e_1_ago = e_prev
-        e_prev = pred_wh
+        ref_pred_wh = float(model.predict(ref_feat)[0])
+        ref_predictions_wh.append(ref_pred_wh)
+        ref_2_ago, ref_1_ago, ref_prev = ref_1_ago, ref_prev, ref_pred_wh
 
     weighted_hist_kwh = (0.55 * req.prev_1_kwh) + (0.30 * req.prev_2_kwh) + (0.15 * req.prev_3_kwh)
     raw_total_wh = sum(hourly_predictions_wh)
-    ref_total_wh = float(np.sum(model.predict(pd.DataFrame(ref_rows))))
+    ref_total_wh = sum(ref_predictions_wh)
 
     thermal_factor = (raw_total_wh / ref_total_wh) if ref_total_wh > 0 else 1.0
     total_kwh = max(0.0, weighted_hist_kwh * thermal_factor)
