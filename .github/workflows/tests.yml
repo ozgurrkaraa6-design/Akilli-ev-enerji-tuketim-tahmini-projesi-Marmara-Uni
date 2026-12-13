@@ -1,0 +1,27 @@
+name: Otomatik Yazilim Testleri (CI)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  pytest-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu Cek
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 Kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Bagimliliklari Yukle
+        run: |
+          pip install -r requirements.txt
+          pip install pytest httpx
+
+      - name: Pytest Testlerini Calistir
+        run: pytest tests/ -v
