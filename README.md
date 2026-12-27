@@ -143,7 +143,7 @@ Proje geliştirme süreci Agile / Kanban metodolojisine uygun olarak yürütülm
   - Proje teknik raporunun hazırlanması ve süreç değerlendirmesi.
 - **Emirhan Bilgin** (@Twoughtt) — *Veri Bilimcisi & Kontrolcü*
   - Veri akışı denetimi, grafik ve model çıktılarının uygunluk kontrolü.
-- **Özgür Kara** (@Gozgurrkaraa6-design) — *Yazılım & Arayüz Geliştiricisi*
+- **Özgür Kara** (@ozgurrkaraa6-design) — *Yazılım & Arayüz Geliştiricisi*
   - Web arayüzü geliştirmesi, model entegrasyonu ve kodlama.
 - **Umut Eldiven** (@Umuteldvn) — *Veri Analizi & Proje Yönetimi & Sunum*
   - Veri seti seçimi, haftalık proje akışının yönetimi ve sunum materyallerinin hazırlanması.
